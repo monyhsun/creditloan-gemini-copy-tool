@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Richart 信貸文案發想平台 v6.0</title>
+<title>Richart 信貸文案發想平台 v6.1</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -38,14 +38,15 @@
   input:focus, textarea:focus { border-color: var(--text); }
   textarea { resize: vertical; min-height: 68px; line-height: 1.5; }
   .hint { font-size: 11px; color: var(--text-hint); margin-top: 2px; line-height: 1.4; }
+  .key-row { display: flex; gap: 8px; }
+  .key-row input { flex: 1; }
+  .key-status { font-size: 12px; color: var(--success-text); background: var(--success-bg); border: 1px solid #B6EDD1; border-radius: var(--radius-sm); padding: 6px 10px; margin-top: 6px; display: none; }
 
-  /* ── 連線狀態列 ── */
-  .sync-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  /* ── 雲端設定同步列 ── */
+  .sync-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px dashed var(--border); }
   .sync-badge { font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 20px; background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
   .sync-badge.ready { background: var(--success-bg); color: var(--success-text); border-color: #B6EDD1; }
   .sync-badge.err { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-border); }
-  .passcode-wrap { display: flex; align-items: center; gap: 8px; }
-  .passcode-wrap input { width: 180px; padding: 6px 10px; font-size: 13px; }
 
   /* ── 自訂下拉 ── */
   .custom-select-wrap { position: relative; width: 100%; }
@@ -141,24 +142,60 @@
 <body>
 <header>
   <span class="header-title">Richart 信貸文案平台</span>
-  <span class="header-sub">MarTech 雲端中台架構 v6.0 · 機密規則已隔離</span>
+  <span class="header-sub">MarTech 引擎 v6.1 (雲端規則中台 · BYOK 自帶金鑰版)</span>
 </header>
 <main>
 
-  <!-- 中台連線與團隊驗證 -->
+  <!-- API 設定與雲端中台連線 -->
   <div class="card">
-    <div class="card-title">雲端設定中台連線狀態</div>
+    <div class="card-title">API 設定與雲端中台狀態</div>
+
+    <!-- 雲端設定同步列 -->
     <div class="sync-bar">
-      <div style="display:flex; align-items:center; gap:10px;">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <span class="sync-badge" id="sync-status-badge">⏳ 正在從 Google Sheets 同步最新產品與平台設定...</span>
         <button class="btn btn-sm" onclick="loadRemoteConfig()">🔄 重新同步設定</button>
       </div>
-      <div class="passcode-wrap">
-        <label for="team-passcode" style="white-space:nowrap;">團隊通行碼：</label>
-        <input type="password" id="team-passcode" placeholder="若有設定請輸入" autocomplete="off" />
+      <span class="hint">產品利率、客群與平台字數由雲端統一控管</span>
+    </div>
+
+    <!-- 使用者個人 Gemini API Key 輸入區 -->
+    <div class="field">
+      <label>您的個人 Gemini API Key（使用您自己的免費或付費額度，系統不會儲存於伺服器）</label>
+      <div class="key-row">
+        <input type="password" id="api-key" placeholder="請輸入您的 AIzaSy... 金鑰" autocomplete="off" />
+        <button class="btn" onclick="saveKey()">儲存並檢測</button>
+      </div>
+      <div class="key-status" id="key-status">✅ 已儲存於本機瀏覽器記憶體，重新整理即清除</div>
+
+      <!-- API 額度與用量監測面板（預設隱藏，儲存 Key 後顯示） -->
+      <div id="quota-monitor" style="display:none; margin-top:12px; padding:12px 14px; background:#F8F9FA; border:1px solid var(--border); border-radius:var(--radius-sm); font-size:13px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+          <span style="font-weight:700; color:var(--text);">📊 您的 API Key 狀態與今日用量監測</span>
+          <span id="quota-badge" style="padding:2px 8px; border-radius:12px; font-size:11px; font-weight:700; background:var(--success-bg); color:var(--success-text);">檢查中...</span>
+        </div>
+        
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-bottom:8px;">
+          <div style="background:#fff; padding:8px 10px; border:1px solid var(--border); border-radius:6px;">
+            <div style="font-size:11px; color:var(--text-muted);">今日已發送請求 (本機累計)</div>
+            <div style="font-size:16px; font-weight:700; font-family:'DM Mono', monospace;" id="quota-req-count">0 次</div>
+          </div>
+          <div style="background:#fff; padding:8px 10px; border:1px solid var(--border); border-radius:6px;">
+            <div style="font-size:11px; color:var(--text-muted);">今日累計消耗 Tokens</div>
+            <div style="font-size:16px; font-weight:700; font-family:'DM Mono', monospace;" id="quota-token-count">0</div>
+          </div>
+          <div style="background:#fff; padding:8px 10px; border:1px solid var(--border); border-radius:6px;">
+            <div style="font-size:11px; color:var(--text-muted);">額度重置時間 (台灣時間)</div>
+            <div style="font-size:13px; font-weight:700; margin-top:3px;" id="quota-reset-time">每日下午 16:00</div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:var(--text-muted);">
+          <span id="quota-hint">註：Google 未開放查詢剩餘額度 API，此處統計本瀏覽器今日用量並即時偵測 429 限額狀態。</span>
+          <a href="https://aistudio.google.com/app/usage" target="_blank" style="color:#1A56DB; text-decoration:underline; white-space:nowrap; margin-left:8px;">前往 AI Studio 查官方精確用量 ↗</a>
+        </div>
       </div>
     </div>
-    <p class="hint" style="margin-top:8px;">💡 所有產品利率、客群清單、平台字數與法遵規則皆由 Google Sheets 即時控管，企劃修改試算表後點「重新同步」即可生效。</p>
   </div>
 
   <!-- 全局產品與情境設定 -->
@@ -185,7 +222,7 @@
             <input type="checkbox" id="global-search-toggle" onchange="toggleRadarInput()">
             <span>📡 啟用 AI 時事雷達 (Google Search 搜尋近期財經新聞、節慶或社群熱點)</span>
           </label>
-          <p class="hint" style="color:#2D6A4F; margin-top:4px;">預設關閉以節省 Grounding 額度；勾選後可自動結合近期台灣時事、檔期或網路流行梗。</p>
+          <p class="hint" style="color:#2D6A4F; margin-top:4px;">預設關閉以節省您的 API Grounding 額度；勾選後可自動結合近期台灣時事、檔期或網路流行梗。</p>
           <input type="text" id="global-topic-keyword" style="display:none; margin-top:8px; background:#fff;" placeholder="可輸入想結合的時事關鍵字或梗（留空則由 AI 自動搜尋近期熱門話題），例如：報稅季、股市震盪、Threads 諧音梗..." />
         </div>
       </div>
@@ -288,16 +325,17 @@
 </main>
 <script>
 // ============================================================================
-// 1. 唯一需設定的後端端點（所有機密參數與 Prompt 皆已移至 Google Apps Script）
+// 1. 唯一需設定的後端端點（請替換為你部署成功的 Google Apps Script 網址）
 // ============================================================================
-const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycby-kfnnu7qm6cuU_2JWeWvIlWvFPgtfzz0vY9gTtfRVcBCuXyFDB3K24dkmyO2YS_Ss/exec';
+const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyR3HEKrha4kXOQ-ORllbQr1y9ewAhyS7hWHb_kn6BrSCvZpLjqXQgxX7A_OwxI3-cP/exec';
+const GEMINI_MODEL = 'gemini-3-flash-preview';
 
+let apiKey = '';
 let PLATFORM_CONFIG = {}; // 由 Google Sheets 動態載入
 let resultData = [];
 let currentMode = 1;
 let multiStyles = [];
 
-// 下拉選單控制器參考
 let productSel, audienceSel, customerTypeSel, painpointSel, frameworkSel, promoSel, mode1StyleSel, mode1VariableSel, multiStyleSel;
 
 function getDefaultDate() {
@@ -334,10 +372,8 @@ async function loadRemoteConfig() {
     const { products, platforms, options } = json.data;
     PLATFORM_CONFIG = platforms || {};
 
-    // 動態渲染平台按鈕
     renderPlatformButtons(PLATFORM_CONFIG);
 
-    // 動態重建所有下拉選單
     productSel      = rebuildSelect('product-wrap', products || []);
     audienceSel     = rebuildSelect('audience-wrap', options['目標客群'] || []);
     customerTypeSel = rebuildSelect('customer-type-wrap', options['新舊戶'] || []);
@@ -450,7 +486,111 @@ function renderChips() {
 }
 
 // ============================================================================
-// 3. 工具函式：字數計算與基本格式自檢
+// 3. 使用者個人 API Key 儲存、連線探測與今日用量統計
+// ============================================================================
+function getKeyFingerprint(key) {
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) {
+    hash = ((hash << 5) - hash) + key.charCodeAt(i);
+    hash |= 0;
+  }
+  return 'gemini_usage_' + Math.abs(hash);
+}
+
+function getQuotaDateStr() {
+  const now = new Date();
+  const ptTime = new Date(now.getTime() - (8 * 3600 * 1000));
+  return ptTime.toISOString().slice(0, 10);
+}
+
+function loadUsageStats() {
+  if (!apiKey) return { date: getQuotaDateStr(), requests: 0, tokens: 0, exhausted: false };
+  const storageKey = getKeyFingerprint(apiKey);
+  const today = getQuotaDateStr();
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+    if (saved && saved.date === today) return saved;
+  } catch (e) {}
+  return { date: today, requests: 0, tokens: 0, exhausted: false };
+}
+
+function recordUsageStats(addRequests, addTokens, isExhausted = false) {
+  if (!apiKey) return;
+  const stats = loadUsageStats();
+  stats.requests += addRequests;
+  stats.tokens += addTokens;
+  if (isExhausted) stats.exhausted = true;
+  localStorage.setItem(getKeyFingerprint(apiKey), JSON.stringify(stats));
+  renderQuotaMonitor();
+}
+
+function renderQuotaMonitor(customStatus = null) {
+  const panel = document.getElementById('quota-monitor');
+  if (!apiKey) {
+    panel.style.display = 'none';
+    return;
+  }
+  panel.style.display = 'block';
+  const stats = loadUsageStats();
+
+  document.getElementById('quota-req-count').textContent = `${stats.requests} 次`;
+  document.getElementById('quota-token-count').textContent = stats.tokens.toLocaleString();
+
+  const badge = document.getElementById('quota-badge');
+  if (customStatus === 'checking') {
+    badge.style.background = 'var(--warn-bg)';
+    badge.style.color = 'var(--warn-text)';
+    badge.textContent = '⏳ 連線探測中...';
+  } else if (customStatus === 'invalid') {
+    badge.style.background = 'var(--danger-bg)';
+    badge.style.color = 'var(--danger-text)';
+    badge.textContent = '❌ API Key 無效';
+  } else if (stats.exhausted || customStatus === 'exhausted') {
+    badge.style.background = 'var(--danger-bg)';
+    badge.style.color = 'var(--danger-text)';
+    badge.textContent = '🚨 額度已耗盡或超速 (429)';
+  } else {
+    badge.style.background = 'var(--success-bg)';
+    badge.style.color = 'var(--success-text)';
+    badge.textContent = '🟢 額度正常可用';
+  }
+}
+
+async function saveKey() {
+  const v = document.getElementById('api-key').value.trim();
+  if (!v.startsWith('AIza')) {
+    alert('格式錯誤，請輸入以 AIza 開頭的 Gemini API Key');
+    return;
+  }
+  apiKey = v;
+  document.getElementById('api-key').value = '••••••••••••••••••••••••••••••';
+  document.getElementById('key-status').style.display = 'block';
+  renderQuotaMonitor('checking');
+
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:countTokens?key=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: 'ping' }] }] })
+    });
+    if (res.status === 429) {
+      recordUsageStats(0, 0, true);
+      renderQuotaMonitor('exhausted');
+    } else if (!res.ok) {
+      renderQuotaMonitor('invalid');
+    } else {
+      const stats = loadUsageStats();
+      stats.exhausted = false;
+      localStorage.setItem(getKeyFingerprint(apiKey), JSON.stringify(stats));
+      renderQuotaMonitor('ok');
+    }
+  } catch (e) {
+    renderQuotaMonitor('ok');
+  }
+}
+
+// ============================================================================
+// 4. 工具函式：字數計算與基本格式自檢
 // ============================================================================
 function getCharCount(str) {
   if (!str) return 0;
@@ -485,9 +625,10 @@ function checkFormatWarnings(platform, fieldName, content) {
 }
 
 // ============================================================================
-// 4. 呼叫 GAS 安全後端生成文案
+// 5. 呼叫 GAS 安全後端生成文案（帶入使用者自己的 apiKey）
 // ============================================================================
 async function generate() {
+  if (!apiKey) { alert('請先在上方輸入並儲存您的個人 Gemini API Key'); return; }
   if (currentMode !== 1 && multiStyles.length === 0) {
     alert('請先在「產出模式與風格設定」中至少加入 1 個風格！');
     return;
@@ -507,7 +648,7 @@ async function generate() {
   try {
     const payload = {
       action: 'generate',
-      passcode: document.getElementById('team-passcode').value.trim(),
+      userApiKey: apiKey,
       product: productSel.getValue(),
       audience: audienceSel.getValue(),
       customerType: customerTypeSel.getValue(),
@@ -527,7 +668,6 @@ async function generate() {
       platforms: platforms
     };
 
-    // 使用 text/plain 避免跨網域 CORS 預檢錯誤
     const res = await fetch(GAS_WEBAPP_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -535,16 +675,22 @@ async function generate() {
     });
 
     const json = await res.json();
-    if (json.status !== 'success') throw new Error(json.message);
+    if (json.status !== 'success') {
+      if (json.message && json.message.includes('429_QUOTA_EXCEEDED')) {
+        recordUsageStats(1, 0, true);
+      }
+      throw new Error(json.message);
+    }
 
     const parsed = json.data;
+    recordUsageStats(1, parsed.usedTokens || 0, false);
+
     if (!document.getElementById('utm-name').value.trim() && parsed.finalUtmName) {
       document.getElementById('utm-name').value = parsed.finalUtmName;
     }
 
     resultData = parsed.results || [];
 
-    // 組合受眾洞察與搜尋參考連結橫幅
     let headerBannerHtml = '';
     if (parsed.audience_insight) {
       headerBannerHtml += `<div class="search-preview" style="background:#FAF9F5; border-color:#D6D3C9; color:#333;">🧠 <b>受眾心理洞察推演：</b>${escapeHTML(parsed.audience_insight)}</div>`;
@@ -630,13 +776,14 @@ function renderResults(results, extraHeaderHtml = '') {
 }
 
 // ============================================================================
-// 5. 延伸單一欄位 A/B Test（透過 GAS 後端呼叫）
+// 6. 延伸單一欄位 A/B Test（帶入使用者自己的 apiKey）
 // ============================================================================
 let currentABCellId = '';
 function openABModal(id) { currentABCellId = id; document.getElementById('ab-modal').style.display = 'flex'; }
 function closeABModal() { document.getElementById('ab-modal').style.display = 'none'; }
 
 async function confirmABTest() {
+  if (!apiKey) { alert('請先儲存您的 Gemini API Key'); return; }
   const v = document.getElementById('ab-variable-input').value.trim();
   if (!v) return;
   const cell = document.getElementById(currentABCellId);
@@ -651,14 +798,18 @@ async function confirmABTest() {
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
         action: 'abTest',
-        passcode: document.getElementById('team-passcode').value.trim(),
+        userApiKey: apiKey,
         variable: v,
         baseText: baseText
       })
     });
     const json = await res.json();
-    if (json.status !== 'success') throw new Error(json.message);
+    if (json.status !== 'success') {
+      if (json.message && json.message.includes('429_QUOTA_EXCEEDED')) recordUsageStats(1, 0, true);
+      throw new Error(json.message);
+    }
     const p = json.data;
+    recordUsageStats(1, p.usedTokens || 0, false);
 
     closeABModal();
     cell.innerHTML = `<div class="ab-result-container">
@@ -684,7 +835,7 @@ async function confirmABTest() {
 }
 
 // ============================================================================
-// 6. 上稿表 Excel 匯出（依雲端同步的進稿欄位表頭自動排欄）
+// 7. 上稿表 Excel 匯出（依雲端同步的進稿欄位表頭自動排欄）
 // ============================================================================
 function sanitizeForMedia(platform, text) {
   if (!text) return '';
