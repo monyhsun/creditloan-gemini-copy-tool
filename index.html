@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Richart 信貸文案發想平台</title>
+<title>Richart 信貸文案發想平台 v5.0</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -12,7 +12,7 @@
     --text: #1A1916; --text-muted: #6B6960; --text-hint: #A8A69E;
     --accent-bg: #1A1916; --accent-text: #F5F4F0;
     --success-bg: #EDFAF3; --success-text: #1A7A4A;
-    --danger-bg: #FFF0F0; --danger-text: #CC2222;
+    --danger-bg: #FFF0F0; --danger-text: #CC2222; --danger-border: #F5CCCC;
     --warn-bg: #FDF9E6; --warn-text: #8A6A1C; --warn-border: #EBD984;
     --radius: 10px; --radius-sm: 6px;
   }
@@ -23,7 +23,7 @@
   .header-title { font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
   .header-sub { font-size: 12px; color: rgba(245,244,240,.5); font-family: 'DM Mono', monospace; }
 
-  main { max-width: 1060px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+  main { max-width: 1080px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem; }
   .card-title { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px; }
   .card-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
@@ -34,8 +34,9 @@
   .field.span-2 { grid-column: span 2; }
 
   label { font-size: 12px; font-weight: 500; color: var(--text-muted); letter-spacing: .03em; }
-  input[type="text"], input[type="password"], input[type="number"] { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; color: var(--text); background: var(--bg); outline: none; transition: border-color .15s; font-family: 'Noto Sans TC', sans-serif; }
-  input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus { border-color: var(--text); }
+  input[type="text"], input[type="password"], input[type="number"], textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; color: var(--text); background: var(--bg); outline: none; transition: border-color .15s; font-family: 'Noto Sans TC', sans-serif; }
+  input:focus, textarea:focus { border-color: var(--text); }
+  textarea { resize: vertical; min-height: 68px; line-height: 1.5; }
   .hint { font-size: 11px; color: var(--text-hint); margin-top: 2px; line-height: 1.4; }
   .key-row { display: flex; gap: 8px; }
   .key-row input { flex: 1; }
@@ -51,17 +52,17 @@
   .custom-select-option { padding: 9px 14px; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
   .custom-select-option:hover { background: var(--bg); }
   .custom-select-option.selected { font-weight: 600; }
-  
+
   /* ── 模式切換與標籤系統 ── */
   .mode-selector { display: flex; gap: 8px; margin-bottom: 20px; background: #EAE9E4; padding: 5px; border-radius: var(--radius-sm); }
   .mode-btn { flex: 1; padding: 10px; font-size: 13px; font-weight: 600; text-align: center; border-radius: 4px; cursor: pointer; border: none; background: transparent; color: var(--text-muted); transition: all .2s; font-family: 'Noto Sans TC', sans-serif; }
   .mode-btn.active { background: var(--surface); color: var(--accent-bg); box-shadow: 0 2px 4px rgba(0,0,0,.05); }
-  
+
   .style-chip-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; min-height: 42px; padding: 10px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: #faf9f6; }
   .style-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 16px; font-size: 13px; font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
   .style-chip .del-chip { cursor: pointer; color: var(--text-hint); font-weight: bold; margin-left: 2px; }
   .style-chip .del-chip:hover { color: var(--danger-text); }
-  
+
   /* ── 按鈕與通用 ── */
   .btn { padding: 9px 18px; border-radius: var(--radius-sm); font-family: 'Noto Sans TC', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); transition: all .12s; }
   .btn:hover { background: var(--bg); }
@@ -71,39 +72,49 @@
   .action-row { display: flex; gap: 10px; margin-top: 16px; }
 
   /* ── 平台按鈕 ── */
-  .platform-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .platform-btn { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 4px; font-size: 13px; font-family: 'Noto Sans TC', sans-serif; color: var(--text-muted); background: var(--bg); cursor: pointer; text-align: center; transition: all .12s; }
+  .platform-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .platform-btn { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 8px; font-size: 13px; font-family: 'Noto Sans TC', sans-serif; color: var(--text-muted); background: var(--bg); cursor: pointer; text-align: center; transition: all .12s; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .platform-btn:hover { border-color: var(--border-strong); color: var(--text); }
   .platform-btn.active { background: var(--accent-bg); color: var(--accent-text); border-color: var(--accent-bg); font-weight: 600; }
+  .platform-utm-tag { font-size: 10px; font-family: 'DM Mono', monospace; opacity: 0.65; }
   .counter-badge { font-size: 12px; color: var(--accent-bg); background: #EAE9E4; padding: 2px 8px; border-radius: 12px; margin-left: auto; font-weight: 600; }
+
+  /* ── 時事雷達區塊 ── */
+  .radar-box { background: #F4F8F6; border: 1px solid #C6E2D4; border-radius: var(--radius-sm); padding: 12px 14px; margin-top: 8px; }
+  .radar-toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; font-size: 13px; color: #1A7A4A; }
+  .radar-toggle input { width: 15px; height: 15px; accent-color: #1A7A4A; cursor: pointer; }
 
   /* ── 狀態訊息 & Loading ── */
   .key-status { font-size: 12px; color: var(--success-text); background: var(--success-bg); border: 1px solid #B6EDD1; border-radius: var(--radius-sm); padding: 6px 10px; margin-top: 6px; display: none; }
-  .key-error { font-size: 12px; color: var(--danger-text); background: var(--danger-bg); border: 1px solid #F5CCCC; border-radius: var(--radius-sm); padding: 6px 10px; margin-top: 6px; display: none; }
-  .loading-step { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: var(--radius-sm); margin-bottom: 8px; font-size: 13px; background: var(--bg); border: 1px solid var(--border); color: var(--text-muted); }
-  .loading-step.active { background: var(--success-bg); border-color: #B6EDD1; color: var(--success-text); }
-  .loading-step.done { background: var(--bg); color: var(--text-muted); }
-  .loading-step .step-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
-
+  .loading-step { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--radius-sm); margin-bottom: 8px; font-size: 13px; background: var(--success-bg); border: 1px solid #B6EDD1; color: var(--success-text); }
   .search-preview { background: #F0F7FF; border: 1px solid #C0D8F5; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; color: #2A4A7A; line-height: 1.7; margin-bottom: 14px; }
-  .error-box { background: var(--danger-bg); color: var(--danger-text); border: 1px solid #F5CCCC; border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13px; line-height: 1.6; }
+  .error-box { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-border); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13px; line-height: 1.6; }
 
-  /* ── 結果區與 A/B Test UI ── */
-  .result-block { margin-bottom: 1.5rem; }
-  .platform-label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; }
+  /* ── 結果區與警示燈號 ── */
+  .result-block { margin-bottom: 1.75rem; }
+  .platform-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .platform-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
+  .platform-utm-preview { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text-muted); background: var(--bg); padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border); }
+
   .result-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   th { background: var(--bg); color: var(--text-muted); font-weight: 500; font-size: 12px; padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.6; }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.6; }
   tr:last-child td { border-bottom: none; }
-  td:first-child { color: var(--text-muted); font-size: 12px; white-space: nowrap; width: 150px; font-family: 'DM Mono', monospace; }
-  
-  .content-text { white-space: pre-wrap; word-break: break-word; }
+  td:first-child { color: var(--text-muted); font-size: 12px; white-space: nowrap; width: 175px; font-family: 'DM Mono', monospace; }
+
+  .char-badge { display: inline-block; margin-top: 4px; padding: 2px 6px; border-radius: 4px; font-size: 11px; background: var(--bg); color: var(--text-muted); border: 1px solid var(--border); }
+  .char-badge.over-limit { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-border); font-weight: 700; }
+
+  .compliance-warn { margin-top: 8px; padding: 7px 10px; background: var(--danger-bg); border-left: 3px solid var(--danger-text); font-size: 12px; color: var(--danger-text); border-radius: 0 4px 4px 0; font-weight: 500; }
   .analysis-box { margin-top: 8px; padding: 8px 10px; background: var(--warn-bg); border-left: 3px solid var(--warn-border); font-size: 12px; color: var(--warn-text); border-radius: 0 4px 4px 0; }
-  .ab-test-btn { margin-top: 10px; font-size: 12px; padding: 6px 12px; background: #fff; border: 1px solid #c8c6bc; border-radius: 4px; cursor: pointer; color: #1a1916; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 4px; }
-  .ab-test-btn:hover { background: #f5f4f0; border-color: #1a1916; }
-  
-  .ab-result-container { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+  .utm-link-box { margin-top: 8px; padding: 6px 10px; background: #F4F6F8; border: 1px dashed #CBD5E1; border-radius: 4px; font-size: 11.5px; font-family: 'DM Mono', monospace; color: #334155; word-break: break-all; }
+
+  .cell-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .mini-btn { font-size: 12px; padding: 5px 10px; background: #fff; border: 1px solid #c8c6bc; border-radius: 4px; cursor: pointer; color: #1a1916; font-weight: 500; transition: all 0.15s; display: inline-flex; align-items: center; gap: 4px; }
+  .mini-btn:hover { background: #f5f4f0; border-color: #1a1916; }
+
+  .ab-result-container { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
   .ab-version-box { padding: 12px; border-radius: 6px; border: 1px solid; white-space: pre-wrap; word-break: break-word; }
   .ab-version-a { background: #F8F9FA; border-color: #DEE2E6; }
   .ab-version-b { background: #F0F7FF; border-color: #C0D8F5; }
@@ -113,18 +124,18 @@
 
   /* ── Modal ── */
   .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
-  .modal-box { background: var(--surface); width: 90%; max-width: 400px; padding: 24px; border-radius: var(--radius); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
-  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+  .modal-box { background: var(--surface); width: 90%; max-width: 420px; padding: 24px; border-radius: var(--radius); box-shadow: 0 10px 25px rgba(0,0,0,0.12); }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
   .modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
 
   @media(max-width:850px){ .field-grid { grid-template-columns: repeat(2, 1fr); } .field.span-2 { grid-column: 1 / -1; } }
-  @media(max-width:600px){ .field-grid { grid-template-columns: 1fr; } .platform-grid { grid-template-columns: repeat(3, 1fr); } .mode-selector { flex-direction: column; } main { padding: 1rem 1rem 3rem; } }
+  @media(max-width:600px){ .field-grid { grid-template-columns: 1fr; } .platform-grid { grid-template-columns: repeat(2, 1fr); } .mode-selector { flex-direction: column; } main { padding: 1rem 1rem 3rem; } }
 </style>
 </head>
 <body>
 <header>
-  <span class="header-title">Richart 文案平台</span>
-  <span class="header-sub">MarTech 引擎 v4.4 · gemini-3-flash-preview</span>
+  <span class="header-title">Richart 信貸文案平台</span>
+  <span class="header-sub">MarTech 引擎 v5.0 (策略與上稿整合版) · gemini-3-flash-preview</span>
 </header>
 <main>
 
@@ -138,13 +149,12 @@
         <button class="btn" onclick="saveKey()">儲存</button>
       </div>
       <div class="key-status" id="key-status">✅ 已儲存，僅存於記憶體，重新整理即清除</div>
-      <div class="key-error" id="key-error"></div>
     </div>
   </div>
 
-  <!-- 全局產品設定 -->
+  <!-- 全局產品與情境設定 -->
   <div class="card">
-    <div class="card-title">產品與切角設定 (全局)</div>
+    <div class="card-title">產品、受眾與溝通情境設定</div>
     <div class="field-grid">
       <div class="field"><label>信貸產品線</label><div id="product-wrap"></div></div>
       <div class="field"><label>目標客群</label><div id="audience-wrap"></div></div>
@@ -153,13 +163,31 @@
       <div class="field"><label>文案架構</label><div id="framework-wrap"></div></div>
       <div class="field"><label>促購元素</label><div id="promo-wrap"></div></div>
 
-      <!-- UTM -->
+      <!-- 溝通情境與補充指令 -->
+      <div class="field full">
+        <label>溝通情境 / 活動背景補充（選填，讓文案更貼近當下生活場景）</label>
+        <textarea id="context-brief" placeholder="例如：針對 5 月報稅季資金缺口，強調線上 3 分鐘申辦不用看人臉色；或搭配週末快閃活動、年終獎金投資佈局等..."></textarea>
+      </div>
+
+      <!-- 全局時事雷達 -->
+      <div class="field full">
+        <div class="radar-box">
+          <label class="radar-toggle">
+            <input type="checkbox" id="global-search-toggle" onchange="toggleRadarInput()">
+            <span>📡 啟用 AI 時事雷達 (Google Search 搜尋近期財經新聞、節慶或社群熱點)</span>
+          </label>
+          <p class="hint" style="color:#2D6A4F; margin-top:4px;">預設關閉以節省 API Grounding 費用；勾選後可自動結合近期台灣時事、檔期或網路流行梗。</p>
+          <input type="text" id="global-topic-keyword" style="display:none; margin-top:8px; background:#fff;" placeholder="可輸入想結合的時事關鍵字或梗（留空則由 AI 自動搜尋近期熱門話題），例如：報稅季、股市震盪、Threads 諧音梗..." />
+        </div>
+      </div>
+
+      <!-- UTM 設定 -->
       <div class="field full" style="margin-top:4px; border-top:1px dashed var(--border); padding-top:16px;">
-        <label>廣告到達網址（填寫後自動組裝 UTM）</label>
+        <label>廣告到達網址（系統將自動依各平台固定 source / medium 組裝完整 UTM）</label>
         <input type="text" id="url" placeholder="https://tsbk.tw/..." />
       </div>
       <div class="field">
-        <label>素材名稱（UTM Name，英文）</label>
+        <label>素材名稱（UTM Campaign Name，英文）</label>
         <input type="text" id="utm-name" placeholder="留空讓 AI 依主題自動發想" />
       </div>
       <div class="field">
@@ -207,44 +235,24 @@
         <span class="hint" id="chip-empty-hint" style="margin:auto; color:var(--text-hint);">目前尚未加入任何風格。</span>
       </div>
     </div>
-
-    <!-- Global Humor Search -->
-    <div class="field full" id="global-humor-box" style="display:none; margin-top:16px; padding-top:16px; border-top: 1px dashed var(--border);">
-      <label style="background:#EDFAF3; border:1px solid #B6EDD1; color:#1A7A4A; padding:6px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-weight:700; width:fit-content;">
-        <input type="checkbox" id="global-humor-search" style="cursor:pointer; width:14px; height:14px; margin:0; accent-color:#1A7A4A;">
-        <span>🔍 啟用 AI 網路搜尋 (找最新梗)</span>
-      </label>
-      <input type="text" id="global-humor-material" placeholder="您有選擇「幽默感」，請輸入想玩的梗，例如：加入歌詞、錢錢沒有不見" style="margin-top:8px;" />
-    </div>
-
   </div>
 
   <!-- 平台選擇 -->
   <div class="card">
-    <div class="card-title">選擇平台 <span class="counter-badge" id="platform-counter">0 個</span></div>
-    <div class="platform-grid">
-      <button class="platform-btn" data-p="Pmax">Pmax</button>
-      <button class="platform-btn" data-p="Meta/FB">Meta/FB</button>
-      <button class="platform-btn" data-p="LINELAP">LINELAP</button>
-      <button class="platform-btn" data-p="YouTube">YouTube</button>
-      <button class="platform-btn" data-p="推播">推播</button>
-      <button class="platform-btn" data-p="簡訊">簡訊</button>
-      <button class="platform-btn" data-p="BTS">BTS</button>
-      <button class="platform-btn" data-p="EDM">EDM</button>
-      <button class="platform-btn" data-p="DemandGen">DemandGen</button>
-    </div>
+    <div class="card-title">選擇投放平台（已綁定標準 UTM 規則） <span class="counter-badge" id="platform-counter">0 個</span></div>
+    <div class="platform-grid" id="platform-grid"></div>
   </div>
 
-  <button class="btn-primary" id="gen-btn" onclick="generate()">產出提案文案</button>
+  <button class="btn-primary" id="gen-btn" onclick="generate()">產出提案文案與上稿表</button>
 
   <!-- 結果區 -->
   <div id="result-area" style="display:none; margin-top:1rem;">
     <div class="card">
-      <div class="card-title">文案產出結果與分析</div>
+      <div class="card-title">文案產出結果、合規檢核與設計建議</div>
       <div id="result-content"></div>
-      <p class="hint" style="margin-top:12px;">💡 字數計算：中文字與全形符號 = 1字，半形英數 = 0.5字，無條件進位。</p>
+      <p class="hint" style="margin-top:12px;">💡 字數計算：中文字與全形符號 = 1字，半形英數 = 0.5字，無條件進位（超過各欄位上限將亮紅燈警示）。</p>
       <div class="action-row">
-        <button class="btn" onclick="downloadExcel()">📥 下載 Excel</button>
+        <button class="btn" onclick="downloadExcel()">📥 下載標準上稿 Excel (含總覽與獨立 UTM 欄)</button>
         <button class="btn" onclick="document.getElementById('result-area').style.display='none'">清除結果</button>
       </div>
     </div>
@@ -269,68 +277,116 @@
 </main>
 <script>
 // ============================================================================
-// 模型與資料設定
+// 1. 核心配置字典（產品、平台結構化規範與固定 UTM）
 // ============================================================================
 const GEMINI_MODEL = 'gemini-3-flash-preview';
 
 const PRODUCT_CONFIG = {
-  '科技業': { aprBase: '2.99%', aprPromo: '2.99% (絕對不可加上「起」或「最低」)', fee: '0', feePromo: '0元起 (或 最低0元)', period: '120', disclaimerApr: '2.99%-4.23%', specialRule: '⚠️ 科技業專屬鐵律：文案內容「必須」同時包含「科技製造業」與「2.99%方案」這兩組關鍵字。' },
-  '小額': { aprBase: '3.99%', aprPromo: '3.99%起 (或 最低3.99%)', fee: '399', feePromo: '399元 (絕對不可加上「起」或「最低」)', period: '24', disclaimerApr: '4.98%-14.99%' },
-  '大額': { aprBase: '2.1%', aprPromo: '2.1%起 (或 最低2.1%)', fee: '0', feePromo: '0元起 (或 最低0元)', period: '120', disclaimerApr: '2.1%-16.39%' }
+  '科技業': {
+    aprBase: '2.99%', aprPromo: '2.99% (絕對不可加上「起」或「最低」)',
+    fee: '0', feePromo: '0元起 (或 最低0元)', period: '120', disclaimerApr: '2.99%-4.23%',
+    specialRule: '⚠️ 科技業專屬鐵律：文案內容「必須」同時包含「科技製造業」與「2.99%方案」這兩組關鍵字。'
+  },
+  '小額': {
+    aprBase: '3.99%', aprPromo: '3.99%起 (或 最低3.99%)',
+    fee: '399', feePromo: '399元 (絕對不可加上「起」或「最低」)', period: '24', disclaimerApr: '4.98%-14.99%'
+  },
+  '大額': {
+    aprBase: '2.1%', aprPromo: '2.1%起 (或 最低2.1%)',
+    fee: '0', feePromo: '0元起 (或 最低0元)', period: '120', disclaimerApr: '2.1%-16.39%'
+  }
 };
 
-const PLATFORM_SPECS = {
-  'Pmax':      '標題15字、長標題45字、短說明30字、長說明45字。(Pmax/YouTube/DemandGen 絕對不可使用驚嘆號與斜線)',
-  'DemandGen': '標題20字、長說明45字。(絕對不可使用驚嘆號與斜線)',
-  'Meta/FB':   '標題12字、內文200字(含警語)、連結說明15字。⚠️鐵律：FB 內文最慢「第三句」必須出現行動呼籲(CTA)與帶 UTM 的連結。',
-  'YouTube':   '長標題45字、說明欄放短版警語(獨立佔滿)、行動號召固定「立即申請」、標題7字。(絕對不可使用驚嘆號與斜線)',
-  'LINELAP':   '大圖標題10字、內文35字、小圖標題10字、長標題17字。',
-  '推播':      '標題12字、內文100字(含推播版警語)。⚠️絕對禁止包含任何網址連結或任何 UTM 參數相關字眼。格式：【標題】內文',
-  '簡訊':      '標題7字、內文70字(含簡訊警語)。格式：【標題】內文+連結(附UTM)',
-  'BTS':       'APP首頁標題7字、Bottom Sheet主標15字、內容50字、Action固定「立即申請」、備註100字。',
-  'EDM':       '信件主旨12字(不需警語)。'
+// 結構化平台規格：包含固定 UTM、內容前綴、欄位上限與特殊規則
+const PLATFORM_CONFIG = {
+  'Meta/FB': {
+    source: 'fb', medium: 'linkad', contentPrefix: 'banner', hasUrl: true,
+    limits: { '圖片壓字大標': 12, '標題': 12, '內文': 200, '連結說明': 15 },
+    specPrompt: '請產出以下欄位：【圖片壓字大標】(8-12字內，吸睛視覺主標)、【設計視覺畫面建議】(給設計的構圖與畫面元素建議，不限字數)、【標題】(12字內)、【內文】(200字內含警語；⚠️鐵律：最慢「第三句」必須出現行動呼籲(CTA)與帶 UTM 的連結)、【連結說明】(15字內)。'
+  },
+  'LINELAP': {
+    source: 'line', medium: 'linelapad', contentPrefix: 'banner', hasUrl: true,
+    limits: { '圖片壓字大標': 12, '大圖標題': 10, '內文': 35, '小圖標題': 10, '長標題': 17 },
+    specPrompt: '請產出以下欄位：【圖片壓字大標】(8-12字內，壓在Banner上的視覺大標)、【設計視覺畫面建議】(給設計的構圖與元素建議)、【大圖標題】(10字內)、【內文】(35字內)、【小圖標題】(10字內)、【長標題】(17字內)。'
+  },
+  'DemandGen': {
+    source: 'google', medium: 'demandgen', contentPrefix: 'banner', hasUrl: true,
+    limits: { '圖片壓字大標': 12, '標題': 20, '長說明': 45 },
+    specPrompt: '請產出以下欄位：【圖片壓字大標】(8-12字內)、【設計視覺畫面建議】(視覺畫面建議)、【標題】(請產出 3 組不同切角鉤子，命名為 標題1、標題2、標題3，每組20字內)、【長說明】(請產出 3 組不同切角，命名為 長說明1、長說明2、長說明3，每組45字內)。⚠️絕對不可使用驚嘆號與斜線。'
+  },
+  'Pmax': {
+    source: 'google', medium: 'pmax', contentPrefix: 'banner', hasUrl: true,
+    limits: { '標題': 15, '長標題': 45, '短說明': 30, '長說明': 45 },
+    specPrompt: '為滿足演算法素材輪替，請產出：【標題1】、【標題2】、【標題3】(各15字內，3種不同鉤子)、【長標題1】、【長標題2】(各45字內)、【短說明】(30字內)、【長說明1】、【長說明2】(各45字內)。⚠️Pmax 絕對不可使用驚嘆號與斜線。'
+  },
+  'YouTube': {
+    source: 'youtube', medium: 'cpc', contentPrefix: 'banner', hasUrl: true,
+    limits: { '長標題': 45, '標題': 7, '行動號召': 10 },
+    specPrompt: '請產出：【長標題】(45字內)、【說明欄警語】(放短版警語，獨立佔滿)、【行動號召】(固定填寫：立即申請)、【標題】(7字內)。⚠️YouTube 絕對不可使用驚嘆號與斜線。'
+  },
+  '推播': {
+    source: 'richart', medium: 'push', contentPrefix: 'textlink', hasUrl: false,
+    limits: { '標題': 12, '內文': 100 },
+    specPrompt: '請產出：【標題】(12字內)、【內文】(100字內含推播版警語，格式為【標題】內文)。⚠️絕對禁止包含任何網址連結或任何 UTM 參數相關字眼。'
+  },
+  '簡訊': {
+    source: 'richart', medium: 'sms', contentPrefix: 'textlink', hasUrl: true,
+    limits: { '標題': 7, '內文': 70 },
+    specPrompt: '請產出：【標題】(7字內)、【內文】(70字內含簡訊警語，格式為【標題】內文+帶UTM連結)。'
+  },
+  'BTS': {
+    source: 'richart', medium: 'app', contentPrefix: 'textlink', hasUrl: true,
+    limits: { 'APP首頁標題': 7, 'Bottom Sheet主標': 15, '內容': 50, '備註': 100 },
+    specPrompt: '請產出：【APP首頁標題】(7字內)、【Bottom Sheet主標】(15字內)、【內容】(50字內)、【Action】(固定填寫：立即申請)、【備註】(100字內)。'
+  },
+  'EDM': {
+    source: 'richart', medium: 'edm', contentPrefix: 'button', hasUrl: true,
+    limits: { '信件主旨': 12 },
+    specPrompt: '請產出：【信件主旨】(12字內，不需警語)。'
+  }
 };
 
 const STYLE_OPTIONS = ['直接促銷', '朋友對話感', '親切感', '幽默感', '質感文青'];
 
 const STYLE_PERSONAS = {
-  '朋友對話感': '你是 30 歲的理財同溫層好友，語氣活潑有趣、不說教，能自然運用當代網路語助詞、迷因（如：笑死、真香、諧音梗、超神、超猛這種），但請確保語感像真人聊天，不刻意堆疊流行語。',
+  '朋友對話感': '你是 30 歲的理財同溫層好友，語氣活潑有趣、不說教，能自然運用當代網路語助詞與生活感口吻，確保語感像真人聊天，不刻意堆疊過時流行語。',
   '親切感': '你是充滿同理心的數位理財顧問，語氣溫暖體貼，擅長站在客戶視角、用感性且專業的方式緩解財務壓力。',
-  '幽默感': '你是一位愛玩諧音梗與流行文化梗的社群行銷高手，說話幽默不帶刺、不諷刺、不說反話，且擅長『一本正經講幹話』，能巧妙將歌詞、經典語錄或迷因融入金融文案，語氣活潑且具備強烈反差感。',
-  '質感文青': '你是追求極簡美學的『願景導向設計師』。語氣自信且具備高度洞察，偏好用對比來簡化問題，強調產品是為了成就用戶的偉大夢想，而非單純的功能介紹。',
-  '直接促銷': '你是追求高轉化率的銀行業成長駭客，語氣專業果斷、數據導向，開門見山強調優惠與數字，並給予強烈的行動導引。'
+  '幽默感': '你是一位愛玩諧音梗與流行文化梗的社群行銷高手，說話幽默不帶刺、不諷刺、不說反話，擅長「一本正經講幹話」，能巧妙將歌詞、迷因或時事反差融入金融文案。',
+  '質感文青': '你是追求極簡美學的「願景導向設計師」。語氣自信且具備高度洞察，偏好用對比來簡化問題，強調產品是為了成就用戶的理想生活，而非單純功能介紹。',
+  '直接促銷': '你是追求高轉化率的銀行業成長駭客，語氣專業果斷、數據導向，開門見山強調優惠數字與省錢利益，並給予強烈的行動導引。'
 };
 
-const SYSTEM_PROMPT_BASE = `
-【一、去 AI 化約束（違反即重寫）】
-1. 語感變化：必須交替使用極短句（4-6字）與長句。
-2. 自然收尾：禁止「總之」等做作結語、禁止「這不是...而是...」的語句。
-3. 品牌必出規則：除了推播外，每個平台最終產出的文案內文中，必須同時出現「Richart」與「信貸」兩個字。如果是推播，必須出現「信貸」兩個字。
-4. 拒絕廢話：每一行字都要有價值。文案必須在『產品利益』與『生活共鳴』之間取得平衡，禁止產出語意模糊、不知所云的文字，必須讓讀者看完後瞬間明白『這對我有什麼好處』
+// 精簡後的純法遵與品管紅線（把創意空間還給 AI）
+const COMPLIANCE_AND_QUALITY_RULES = `
+【一、銀行法遵與合規紅線（絕對不可違反）】
+1. 品牌必出規則：除「推播」外，每個平台最終產出的文案內文中，必須同時出現「Richart」與「信貸」；「推播」則必須出現「信貸」。
+2. 禁止誇大保證：嚴禁出現「保證過件、100%核准、一定過、免審核、零風險」等違反金管會規範之字眼。
+3. 警語動態生成規則（凡出現利益點或數字，必須依條件於該欄位文末附上對應警語）：
+   - 提到「時間（如18分鐘撥款、3分鐘申請）」→ 結尾加：以實際撥款時間為準
+   - 提到「利率/期數/手續費」→ 結尾加：以實際審核條件為準
+   - 兩者皆提 → 以實際審核條件及撥款時間為準
+   - 提到「月付」→ 結尾補：，月付以[利率]%手續費[手續費]元還款[期數]期試算
+   - 提到「日付」→ 結尾補：，日付以[利率]%手續費[手續費]元還款[期數]期每月30日試算
+   - Pmax/YouTube/DemandGen 格式範例：*總費用年百分率2.1%-16.39%*以實際審核條件及撥款時間為準，月付以2.1%手續費0元還款120期試算
+4. 標點與格式規範：
+   - 除「小括號()」、「數字千分位」與「網址」外，其餘標點一律全形。嚴禁出現英文句點「.」與全形句號「。」。語句銜接優先使用逗號「，」、頓號「、」。
+   - 視覺化數字：所有百分比與金額請使用阿拉伯數字與符號（例如：2.1%、50萬），不可寫國字。
+   - 嚴格遵守各平台字數上限。
 
-【二、標點與字數（致命紅線）】
-1. 除「小括號()」與「數字千分位」外，其餘標點全形。嚴禁英文句點「.」。全篇不出現句號。語句間的銜接請優先使用逗號、頓號，必要時才使用感嘆號、分號、問號、波浪號等其它符號銜接。
-2. 絕對不能超過各平台字數上限。
-3. 視覺化數字：所有的百分比請使用數字與符號（例如：2.1%），不要寫中文字（例如：二點一趴）
+【二、創意與去 AI 化指引（重要）】
+1. 拒絕罐頭套版：下方的風格範本僅供體會「語氣節奏」，**嚴禁照抄開頭句型**！請務必結合本次指定的「目標客群」、「痛點」、「溝通情境」與「時事情報」重新創作原生 Hook。
+2. 節奏感與利益點：交替使用極短句（4-6字）與長句，禁止「總之」、「這不是...而是...」等 AI 腔調。每一句都要讓讀者瞬間看懂「這對我有什麼實際好處」。`;
 
-【三、警語動態生成規則】
-- 提到「時間」→ 結尾加：以實際撥款時間為準
-- 提到「利率/期數/手續費」→ 結尾加：以實際審核條件為準
-- 兩者皆提→ 以實際審核條件及撥款時間為準
-- 提到「月付」→ 結尾補：，月付以[利率]%手續費[手續費]元還款[期數]期試算
-- 提到「日付」→ 結尾補：，日付以[利率]%手續費[手續費]元還款[期數]期每月30日試算
-- Pmax/YouTube/DemandGen格式範例：*總費用年百分率2.1%-16.39%*以實際審核條件及撥款時間為準，月付以2.1%手續費0元還款120期試算`;
-
-const STYLE_PROMPT_GUIDELINES = `
-【四、文案風格與 Few-Shot 範本（嚴格模仿節奏）】
-1. 朋友對話感：嘿，你沒接到的那通電話是我Richart打的啦，想跟你說，Richart信貸App就能申請，核貸後最快18分鐘撥款，有資金需求不用等人聯絡你喔...；欸~你知道L小姐在Richart申請10萬元信貸，當天就撥款了耶，如果急用錢要不要試試看...
-2. 親切感：Hi,居家風格由你做主，資金週轉我來搞定》核貸NT$50萬...；緊急週轉不該是沉重的負擔，撥貸10萬日付最低140元，每天少喝一杯星巴克，錢我先幫你搞定，等你錢到位，提前還款免手續費...；漏接我們的電話？沒關係，我們本就不該打擾你，Richart信貸不必對話不必等待，線上3分鐘就能申請...
-3. 幽默感：終於看開，錢回不來，我們面前，太多阻礙，別讓資金成為你美好生活的阻礙，Richart 信貸最長可分120期還款，居家裝潢修繕也能很輕鬆；阿姨，我不想努力了... 但有Richart你可能就不需要阿姨！Richart信貸最長可分120期還款，...；最怕空氣突然安靜，尤其是跟朋友急著調錢的那瞬間，Richart信貸申請最快3分鐘，核貸後最快18分鐘撥款，需要錢不用欠人情  
-4. 質感文青：設計一個家，需要一千個決定，但資金只需要Richart信貸，最長120期，月付4,623元起，讓你輕鬆創造你的世界...；漏接我們的電話？沒關係，我們本就不該打擾你，Richart信貸不必對話不必等待，線上3分鐘就能申請...
-5. 直接促銷：只是短期小額周轉，何必付上千元手續費還綁約？Richart 信貸...`;
+const STYLE_FEW_SHOT_REFERENCE = `
+【三、語氣節奏參考（僅參考語感，勿照抄句型）】
+- 朋友對話感節奏：「嘿，沒接到的那通電話是我Richart打的啦，想跟你說，App就能直接申請，核貸後最快18分鐘撥款，急用錢不用等人聯絡喔」
+- 親切感節奏：「居家風格由你做主，資金週轉我來搞定，緊急週轉不該是沉重負擔，每天少喝一杯咖啡，錢我先幫你搞定」
+- 幽默感節奏：「最怕空氣突然安靜，尤其是跟朋友急著調錢的那瞬間，Richart信貸申請最快3分鐘，需要錢不用欠人情」
+- 質感文青節奏：「設計一個家，需要一千個決定，但資金只需要Richart信貸，讓你輕鬆創造你的世界」
+- 直接促銷節奏：「只是短期小額周轉，何必付上千元手續費還綁約？Richart信貸手續費0元起，線上申辦快速撥款」`;
 
 // ============================================================================
-// UI 互動
+// 2. UI 互動與初始化
 // ============================================================================
 let apiKey = '', resultData = [];
 let currentMode = 1;
@@ -338,9 +394,7 @@ let multiStyles = [];
 
 function getDefaultDate() {
   const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  return y + m + '01';
+  return now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
 }
 
 function createSelect(containerEl, options, onChangeCb = null) {
@@ -350,7 +404,6 @@ function createSelect(containerEl, options, onChangeCb = null) {
   display.className = 'custom-select-display';
   const lbl = document.createElement('input');
   lbl.type = 'text'; lbl.value = selected;
-  lbl.style.cssText = 'border:none;outline:none;background:transparent;width:100%;font-family:inherit;font-size:14px;color:var(--text);';
   lbl.addEventListener('input', e => { selected = e.target.value; if (onChangeCb) onChangeCb(selected); });
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 12 8'); svg.classList.add('custom-select-arrow');
@@ -365,8 +418,7 @@ function createSelect(containerEl, options, onChangeCb = null) {
     options.forEach(opt => {
       const item = document.createElement('div');
       item.className = 'custom-select-option' + (opt === selected ? ' selected' : '');
-      const s = document.createElement('span'); s.textContent = opt;
-      item.appendChild(s);
+      item.textContent = opt;
       item.addEventListener('click', () => { selected = opt; lbl.value = opt; if (onChangeCb) onChangeCb(opt); close(); });
       dd.appendChild(item);
     });
@@ -380,22 +432,37 @@ function createSelect(containerEl, options, onChangeCb = null) {
   return { getValue: () => selected };
 }
 
-// 初始化
+// 渲染平台按鈕（含固定 UTM 提示標籤）
+const pGrid = document.getElementById('platform-grid');
+Object.entries(PLATFORM_CONFIG).forEach(([pName, cfg]) => {
+  const btn = document.createElement('button');
+  btn.className = 'platform-btn';
+  btn.dataset.p = pName;
+  btn.innerHTML = `<span>${pName}</span><span class="platform-utm-tag">${cfg.source} / ${cfg.medium}</span>`;
+  btn.addEventListener('click', () => {
+    btn.classList.toggle('active');
+    document.getElementById('platform-counter').textContent = document.querySelectorAll('.platform-btn.active').length + ' 個';
+  });
+  pGrid.appendChild(btn);
+});
+
+// 初始化下拉選單
 const productSel      = createSelect(document.getElementById('product-wrap'), ['大額','科技業','小額']);
 const audienceSel     = createSelect(document.getElementById('audience-wrap'), ['有他行信貸者','卡循族','薪轉戶','急需資金者','裝潢族','已持信貸還款一陣子','信貸已結清','有投資行為者']);
 const customerTypeSel = createSelect(document.getElementById('customer-type-wrap'), ['不分新舊戶','新戶','舊戶']);
 const painpointSel    = createSelect(document.getElementById('painpoint-wrap'), ['覺得貴','不想綁約','門檻高','急用錢','怕被他人知道','多筆借款混亂']);
 const frameworkSel    = createSelect(document.getElementById('framework-wrap'), ['PAS (問題→痛點→解方)', 'AIDA (注意→興趣→慾望→行動)', 'FAB (特點→優點→好處)', 'Benefit over Feature (好處優先)']);
 const promoSel        = createSelect(document.getElementById('promo-wrap'), ['不加','輸入【RR2026】撥款後享最高10,000點台新Point']);
-const mode1StyleSel   = createSelect(document.getElementById('mode1-style-wrap'), STYLE_OPTIONS, checkHumorVisibility);
+const mode1StyleSel   = createSelect(document.getElementById('mode1-style-wrap'), STYLE_OPTIONS);
 const mode1VariableSel= createSelect(document.getElementById('mode1-variable-wrap'), ['有無最低月付','有無行動呼籲(CTA)','有無手續費資訊','有無贈品','有無免財力證明']);
 const multiStyleSel   = createSelect(document.getElementById('multi-style-wrap'), STYLE_OPTIONS);
 
 document.getElementById('utm-date').value = getDefaultDate();
-document.querySelectorAll('.platform-btn').forEach(btn => btn.addEventListener('click', () => {
-  btn.classList.toggle('active');
-  document.getElementById('platform-counter').textContent = document.querySelectorAll('.platform-btn.active').length + ' 個';
-}));
+
+function toggleRadarInput() {
+  const checked = document.getElementById('global-search-toggle').checked;
+  document.getElementById('global-topic-keyword').style.display = checked ? 'block' : 'none';
+}
 
 function setMode(mode) {
   currentMode = mode;
@@ -403,15 +470,14 @@ function setMode(mode) {
   document.querySelector(`.mode-btn[data-mode="${mode}"]`).classList.add('active');
   document.getElementById('mode-1-settings').style.display = mode === 1 ? 'grid' : 'none';
   document.getElementById('mode-multi-settings').style.display = mode !== 1 ? 'block' : 'none';
-  checkHumorVisibility();
 }
 
 function addStyleChip() {
   if (multiStyles.length >= 5) { alert('上限 5 組'); return; }
   multiStyles.push(multiStyleSel.getValue());
-  renderChips(); checkHumorVisibility();
+  renderChips();
 }
-function removeStyleChip(index) { multiStyles.splice(index, 1); renderChips(); checkHumorVisibility(); }
+function removeStyleChip(index) { multiStyles.splice(index, 1); renderChips(); }
 function renderChips() {
   const c = document.getElementById('style-chip-container');
   const counter = document.getElementById('multi-style-counter');
@@ -423,11 +489,7 @@ function renderChips() {
   c.innerHTML = multiStyles.map((s, i) => `<div class="style-chip">${s} <span class="del-chip" onclick="removeStyleChip(${i})">✖</span></div>`).join('');
   counter.textContent = `將產出 ${multiStyles.length} 組文案 (上限 5 組)`;
 }
-function checkHumorVisibility() {
-  const box = document.getElementById('global-humor-box');
-  const needsHumor = (currentMode === 1 && mode1StyleSel.getValue() === '幽默感') || (currentMode !== 1 && multiStyles.includes('幽默感'));
-  box.style.display = needsHumor ? 'flex' : 'none';
-}
+
 function saveKey() {
   const v = document.getElementById('api-key').value.trim();
   if (!v.startsWith('AIza')) { alert('格式錯誤，請輸入以 AIza 開頭的 Gemini API Key'); return; }
@@ -436,14 +498,68 @@ function saveKey() {
 }
 
 // ============================================================================
-// 產出主邏輯
+// 3. 工具函式：字數計算、UTM 組裝與法遵自檢
 // ============================================================================
-function getCharCount(str) { let l = 0; if(!str) return 0; for (let i = 0; i < str.length; i++) l += str.charCodeAt(i) > 255 ? 1 : 0.5; return Math.ceil(l); }
+function getCharCount(str) {
+  if (!str) return 0;
+  let l = 0;
+  for (let i = 0; i < str.length; i++) l += str.charCodeAt(i) > 255 ? 1 : 0.5;
+  return Math.ceil(l);
+}
 
+// 取得該欄位對應的字數上限（支援如「標題1」對應「標題」）
+function getFieldLimit(platform, fieldName) {
+  const limits = PLATFORM_CONFIG[platform]?.limits;
+  if (!limits) return null;
+  if (limits[fieldName]) return limits[fieldName];
+  const baseName = fieldName.replace(/[0-9]+$/, '').trim();
+  return limits[baseName] || null;
+}
+
+// 前端固定組裝完整 UTM 網址，確保 100% 符合 GA4 規範
+function buildPlatformUtmUrl(platform, baseUrl, campaignName, dateStr, contentSuffix) {
+  const cfg = PLATFORM_CONFIG[platform];
+  if (!cfg || !cfg.hasUrl) return '（推播版位不帶外部網址）';
+  const cleanBase = baseUrl || 'https://tsbk.tw/[請填網址]';
+  const separator = cleanBase.includes('?') ? '&' : '?';
+  const contentParam = `${cfg.contentPrefix}_${contentSuffix || 'v1'}`;
+  return `${cleanBase}${separator}utm_source=${cfg.source}&utm_medium=${cfg.medium}&utm_campaign=${campaignName}&utm_content=${contentParam}`;
+}
+
+// 銀行信貸法遵紅線自檢
+function checkComplianceWarnings(platform, fieldName, content) {
+  const warns = [];
+  if (fieldName.includes('設計視覺')) return warns;
+
+  // 1. 敏感詞偵測
+  const forbiddenWords = ['保證過件', '一定過', '必過', '100%核准', '免審核', '絕對核貸'];
+  const hitWords = forbiddenWords.filter(w => content.includes(w));
+  if (hitWords.length > 0) warns.push(`偵測到法遵高風險詞彙：「${hitWords.join('、')}」`);
+
+  // 2. 提到利率卻漏掉總費用年百分率（針對較長內文或說明欄位）
+  const isLongField = ['內文', '長說明', '長標題', '說明欄警語', '備註'].some(k => fieldName.includes(k));
+  if (isLongField && content.includes('%') && !content.includes('總費用年百分率')) {
+    warns.push('內文提及百分比利率，建議確認是否需揭露「總費用年百分率」範圍');
+  }
+
+  // 3. 推播偷渡網址偵測
+  if (platform === '推播' && (content.includes('http') || content.includes('utm_'))) {
+    warns.push('推播版位嚴禁包含網址或 UTM 參數');
+  }
+
+  // 4. Google 體系驚嘆號與斜線偵測
+  if (['Pmax', 'YouTube', 'DemandGen'].includes(platform) && (content.includes('！') || content.includes('!') || content.includes('/'))) {
+    warns.push(`${platform} 廣告政策禁止使用驚嘆號或斜線`);
+  }
+
+  return warns;
+}
+
+// ============================================================================
+// 4. 主生成邏輯
+// ============================================================================
 async function generate() {
   if (!apiKey) { alert('請先儲存 Gemini API Key'); return; }
-  
-  // 防呆檢查：模式 2 或 3 必須至少加入一種風格
   if (currentMode !== 1 && multiStyles.length === 0) {
     alert('請先在「產出模式與風格設定」中至少加入 1 個風格！');
     return;
@@ -452,99 +568,115 @@ async function generate() {
   const platforms = [...document.querySelectorAll('.platform-btn.active')].map(b => b.dataset.p);
   if (!platforms.length) { alert('請至少選擇 1 個投放平台'); return; }
 
-  // 檢查是否啟用幽默搜尋與素材
-  const hasHumor = (currentMode === 1 && mode1StyleSel.getValue() === '幽默感') || (currentMode !== 1 && multiStyles.includes('幽默感'));
-  const useSearch = hasHumor && document.getElementById('global-humor-search').checked;
-  const humorMaterial = hasHumor ? document.getElementById('global-humor-material').value.trim() : '';
+  const useSearch = document.getElementById('global-search-toggle').checked;
+  const topicKeyword = document.getElementById('global-topic-keyword').value.trim();
+  const contextBrief = document.getElementById('context-brief').value.trim();
 
   const btn = document.getElementById('gen-btn');
-  btn.disabled = true; btn.textContent = '運算中...';
+  btn.disabled = true; btn.textContent = '策略推演與文案生成中...';
   const resContent = document.getElementById('result-content');
   document.getElementById('result-area').style.display = 'block';
-  resContent.innerHTML = `<div class="loading-step active"><span class="step-icon">⏳</span><span>${useSearch ? '正在透過 Google Search 搜尋最新時事與網路梗，並撰寫文案中...' : '分析需求與撰寫文案中...'}</span></div>`;
+  resContent.innerHTML = `<div class="loading-step"><span>⏳</span><span>${useSearch ? '正在啟動時事雷達搜尋最新財經與社群熱點，並進行受眾痛點推演...' : '正在進行受眾痛點深度推演與多平台文案撰寫...'}</span></div>`;
 
   try {
     const prod = productSel.getValue();
     const conf = PRODUCT_CONFIG[prod];
+    const audience = audienceSel.getValue();
     const customerType = customerTypeSel.getValue();
-    const url = document.getElementById('url').value.trim() || '[網址]';
-    const utmNameInput = document.getElementById('utm-name').value.trim() || '__AI_GENERATE__'; 
+    const painpoint = painpointSel.getValue();
+    const rawUrl = document.getElementById('url').value.trim();
+    const utmNameInput = document.getElementById('utm-name').value.trim() || '__AI_GENERATE__';
     const utmDate = document.getElementById('utm-date').value.trim() || getDefaultDate();
     const groupCode = prod === '大額' ? 'b' : (prod === '小額' ? 's' : '');
-    const utmCampaign = `richart_${groupCode}loan${utmNameInput==='__AI_GENERATE__'?'[AI發想名稱]':utmNameInput}_${utmDate}`;
 
-    let promptLogic = `${SYSTEM_PROMPT_BASE}\n\n【產品參數】\n產品線：${prod}\n利率寫法：${conf.aprPromo}\n手續費寫法：${conf.feePromo}\n${conf.specialRule || ''}\n\n`;
-    promptLogic += `【UTM 規則 (修正版)】
-1. 原始網址為：「${url}」。
-2. 組合格式：${url}?utm_source=[來源]&utm_medium=[媒介]&utm_campaign=${utmCampaign}&utm_content=[內容]
-3. [內容] 邏輯：
-  - 前綴：推播/簡訊/BTS = textlink | EDM = button | 其餘 = banner
-  - 後綴：模式一為 _a_[變因], _b_[變因] | 模式二/三 為 _g[N]_[簡寫]
-  - 範例：banner_g1_fast
-4. ⚠️ 推播(Push)：嚴禁包含任何網址連結。
-5. ⚠️ Meta/FB：連結必須在文案前三句內。`;
+    // 業務利益點動態連動（針對舊戶與增貸客群）
+    let dynamicUspHint = '';
+    if (customerType === '舊戶' || audience === '已持信貸還款一陣子') {
+      dynamicUspHint = '⭐【業務利益點自動連動】：因受眾為「舊戶/已持信貸客群」，除了基本利率外，請務必強調「Richart 老客戶專屬禮遇、憑往來紀錄有機會免財力證明、核貸更快速」的便利優勢！';
+    } else if (audience === '有他行信貸者' || painpoint === '多筆借款混亂') {
+      dynamicUspHint = '⭐【業務利益點自動連動】：因受眾有他行負債或整合需求，請強調「整合多筆帳單、降低每月還款壓力、最長可分120期」的減壓優勢！';
+    }
 
-    // 動態注入風格人設與模式邏輯
+    // 建構 System Instruction
+    let systemInstruction = `${COMPLIANCE_AND_QUALITY_RULES}\n\n`;
+    systemInstruction += `【四、產品與業務核心參數】\n- 產品線：${prod}\n- 利率寫法：${conf.aprPromo}\n- 手續費寫法：${conf.feePromo}\n- 總費用年百分率：${conf.disclaimerApr}\n${conf.specialRule ? '- ' + conf.specialRule + '\n' : ''}${dynamicUspHint ? '- ' + dynamicUspHint + '\n' : ''}\n`;
+
+    // 策略模式與動態人設
     if (currentMode === 1) {
       const s1 = mode1StyleSel.getValue();
-      const persona1 = STYLE_PERSONAS[s1] ? `\n人設指導：${STYLE_PERSONAS[s1]}` : '';
-      promptLogic += `\n【模式一：同風格 A/B 測試】\n測試風格：${s1}${persona1}\n測試變因：${mode1VariableSel.getValue()}\n要求：產出 A/B 版。`;
+      systemInstruction += `【五、產出模式：同風格 A/B 測試】\n- 測試風格：${s1}（${STYLE_PERSONAS[s1] || ''}）\n- 測試變因：${mode1VariableSel.getValue()}\n- 執行要求：每個欄位請明確產出「A版」與「B版」對照，兩者句型結構維持 90% 一致，僅精準抽換測試變因。`;
     } else if (currentMode === 2) {
-      const uniquePersonas = [...new Set(multiStyles)].map(s => STYLE_PERSONAS[s] ? `- ${s}：${STYLE_PERSONAS[s]}` : '').filter(Boolean).join('\n');
-      promptLogic += `\n【模式二：不同風格統一切角】\n指定風格清單（共 ${multiStyles.length} 組）：${multiStyles.join(', ')}\n風格人設參考：\n${uniquePersonas}\n要求：所有組別主打相同產品特性與痛點，僅依指定風格切換語氣。`;
+      const personas = [...new Set(multiStyles)].map(s => `  * ${s}：${STYLE_PERSONAS[s] || ''}`).join('\n');
+      systemInstruction += `【五、產出模式：不同風格（統一切角對照）】\n- 指定風格清單（共 ${multiStyles.length} 組）：${multiStyles.join('、')}\n- 風格人設指導：\n${personas}\n- 執行要求：所有風格組別皆鎖定相同的核心產品切角與痛點，僅依各自人設切換語氣與表達方式。`;
     } else {
-      const uniquePersonas = [...new Set(multiStyles)].map(s => STYLE_PERSONAS[s] ? `- ${s}：${STYLE_PERSONAS[s]}` : '').filter(Boolean).join('\n');
-      promptLogic += `\n【模式三：各自切角自由發想】\n指定風格清單（共 ${multiStyles.length} 組）：${multiStyles.join(', ')}\n風格人設參考：\n${uniquePersonas}\n要求：每組發揮不同產品特色的痛點與生活場景。`;
+      const personas = [...new Set(multiStyles)].map(s => `  * ${s}：${STYLE_PERSONAS[s] || ''}`).join('\n');
+      systemInstruction += `【五、產出模式：不同風格（各自切角自由發想）】\n- 指定風格清單（共 ${multiStyles.length} 組）：${multiStyles.join('、')}\n- 風格人設指導：\n${personas}\n- 執行要求：請讓每一個風格組別各自切入不同的生活場景與產品利益點，展現最大化的創意多樣性。`;
     }
 
-    // 幽默感素材與搜尋指令
-    if (hasHumor) {
-      promptLogic += `\n\n【幽默感特別指令】`;
-      if (humorMaterial) {
-        promptLogic += `\n- 使用者指定要玩的梗/素材：「${humorMaterial}」，請務必自然融入幽默感版本的文案中。`;
-      }
-      if (useSearch) {
-        promptLogic += `\n- 已啟用 Google 搜尋：請先搜尋台灣近期社群（Threads、Dcard、PTT）熱門諧音梗、流行語或迷因，挑選適合金融信貸且不低俗的梗融入文案，並在解析欄位說明使用了哪個時事/流行梗。`;
-      }
+    // 時事雷達指令
+    if (useSearch) {
+      systemInstruction += `\n\n【六、時事雷達聯網指令】\n- 已開啟 Google Search：請先搜尋台灣近期（2026年當下）的財經新聞、消費趨勢、節慶檔期或社群（Threads/Dcard）熱門流行語${topicKeyword ? `（特別聚焦關鍵字：「${topicKeyword}」）` : ''}。\n- 請挑選 1～2 個最適合切入信貸需求的真實時事或話題融入文案中，並在解析欄位說明借勢了哪個時事/熱點。`;
     }
 
-    // 組裝新舊戶策略說明
-    let customerStrategy = customerType;
-    if (customerType === '新戶') customerStrategy += '（溝通重點：強調初次申貸門檻低、線上快速申辦、首貸無負擔）';
-    else if (customerType === '舊戶') customerStrategy += '（溝通重點：強調Richart老客戶專屬禮遇、免重複繁瑣資料、核貸更迅速）';
+    systemInstruction += `\n${STYLE_FEW_SHOT_REFERENCE}`;
 
-    const userMsg = `目標客群：${audienceSel.getValue()}\n新舊戶設定：${customerStrategy}\n痛點切角：${painpointSel.getValue()}\n文案架構：${frameworkSel.getValue()}\n促購元素：${promoSel.getValue()}\n請產出以下平台：\n${platforms.map(p => `- ${p}：${PLATFORM_SPECS[p]}`).join('\n')}`;
+    // 組裝 User Prompt（加入受眾心理深度推演指令）
+    const platformSpecsText = platforms.map(p => `- 【${p}】：${PLATFORM_CONFIG[p].specPrompt}`).join('\n');
+    const userMsg = `請先在內部進行「受眾內心獨白推演」（思考該受眾在該痛點下的真實焦慮與渴望），再依下列條件產出各平台文案：
 
-    // 建構 API Request Body
+- 目標客群：${audience}（${customerType}）
+- 核心痛點：${painpoint}
+- 文案架構：${frameworkSel.getValue()}
+- 促購元素：${promoSel.getValue()}
+${contextBrief ? `- 特別溝通情境 / 活動背景：${contextBrief}\n` : ''}- 抵達網址參考：${rawUrl || 'https://tsbk.tw/[網址]'}（若需在內文置入網址，請保留 [UTM_URL] 佔位符，系統會自動替換為精準的 UTM 網址；推播嚴禁出現網址）
+
+【需產出的平台與欄位規格】
+${platformSpecsText}`;
+
+    // 動態調整創意度 Temperature（模式1求穩用0.4，模式3自由發想用0.85）
+    const dynamicTemp = currentMode === 1 ? 0.4 : (currentMode === 2 ? 0.65 : 0.85);
+
     const requestBody = {
-      systemInstruction: { parts: [{ text: promptLogic + STYLE_PROMPT_GUIDELINES }] },
+      systemInstruction: { parts: [{ text: systemInstruction }] },
       contents: [{ role: 'user', parts: [{ text: userMsg }] }],
-      generationConfig: {}
+      generationConfig: { temperature: dynamicTemp }
     };
 
     if (useSearch) {
-      // 啟用 Google Search Grounding 時，改以文字指令約束 JSON 結構以避免與 responseSchema 衝突
       requestBody.tools = [{ googleSearch: {} }];
-      requestBody.contents[0].parts[0].text += `\n\n【輸出格式鐵律】請直接輸出純合法的 JSON 字串（不要包含 \`\`\`json 標記），結構必須為：{"utm_name_suggestion":"英文底線命名","results":[{"platform":"平台名","fields":[{"name":"欄位名","content":"文案內容","analysis":"切角與用梗解析"}]}]}`;
+      requestBody.contents[0].parts[0].text += `\n\n【輸出格式鐵律】請直接輸出純合法的 JSON 字串（勿加 \`\`\`json 標記），結構必須完全符合：{"utm_name_suggestion":"英文底線主題命名","audience_insight":"一句話總結受眾心理洞察","results":[{"platform":"平台名稱","utm_content_tag":"英文簡寫標籤(如fast_loan)","fields":[{"name":"欄位名稱","content":"文案內容","analysis":"行銷切角與時事解析"}]}]}`;
     } else {
-      requestBody.generationConfig = {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: 'OBJECT',
-          properties: {
-            utm_name_suggestion: { type: 'STRING' },
-            results: {
-              type: 'ARRAY',
-              items: {
-                type: 'OBJECT',
-                properties: {
-                  platform: { type: 'STRING' },
-                  fields: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, content: { type: 'STRING' }, analysis: { type: 'STRING' } }, required: ['name', 'content'] } }
-                }, required: ['platform', 'fields']
-              }
+      requestBody.generationConfig.responseMimeType = 'application/json';
+      requestBody.generationConfig.responseSchema = {
+        type: 'OBJECT',
+        properties: {
+          utm_name_suggestion: { type: 'STRING' },
+          audience_insight: { type: 'STRING' },
+          results: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                platform: { type: 'STRING' },
+                utm_content_tag: { type: 'STRING' },
+                fields: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      name: { type: 'STRING' },
+                      content: { type: 'STRING' },
+                      analysis: { type: 'STRING' }
+                    },
+                    required: ['name', 'content']
+                  }
+                }
+              },
+              required: ['platform', 'fields']
             }
-          }, required: ['results']
-        }
+          }
+        },
+        required: ['results']
       };
     }
 
@@ -556,14 +688,37 @@ async function generate() {
     const data = await res.json();
     if (data.error) throw new Error(data.error.message);
 
-    // 擷取文字與搜尋來源
     const candidate = data.candidates[0];
     const rawText = candidate.content.parts.map(p => p.text || '').join('').replace(/^```(json)?\n?|```$/gm, '').trim();
     const parsed = JSON.parse(rawText);
-    resultData = parsed.results;
 
-    // 擷取 Google Search Grounding 參考來源（若有）
-    let searchSourcesHtml = '';
+    // 處理 UTM Campaign 名稱
+    let finalUtmName = utmNameInput;
+    if (utmNameInput === '__AI_GENERATE__') {
+      finalUtmName = (parsed.utm_name_suggestion || 'promo').toLowerCase().replace(/[^a-z0-9_]/g, '');
+      document.getElementById('utm-name').value = finalUtmName;
+    }
+    const utmCampaign = `richart_${groupCode}loan_${finalUtmName}_${utmDate}`;
+
+    // 替換佔位符並寫入精準 UTM
+    resultData = parsed.results.map(r => {
+      const fullUtmUrl = buildPlatformUtmUrl(r.platform, rawUrl, utmCampaign, utmDate, r.utm_content_tag);
+      return {
+        ...r,
+        utmCampaign,
+        fullUtmUrl,
+        fields: r.fields.map(f => ({
+          ...f,
+          content: f.content.replace(/\[UTM_URL\]/g, fullUtmUrl)
+        }))
+      };
+    });
+
+    // 擷取 Google Search 來源與受眾洞察
+    let headerBannerHtml = '';
+    if (parsed.audience_insight) {
+      headerBannerHtml += `<div class="search-preview" style="background:#FAF9F5; border-color:#D6D3C9; color:#333;">🧠 <b>受眾心理洞察推演：</b>${escapeHTML(parsed.audience_insight)}</div>`;
+    }
     const groundingChunks = candidate.groundingMetadata?.groundingChunks;
     if (groundingChunks && groundingChunks.length > 0) {
       const links = groundingChunks
@@ -571,40 +726,89 @@ async function generate() {
         .slice(0, 4)
         .map(c => `<a href="${escapeHTML(c.web.uri)}" target="_blank" style="color:#1A56DB;text-decoration:underline;">${escapeHTML(c.web.title || c.web.uri)}</a>`);
       if (links.length > 0) {
-        searchSourcesHtml = `<div class="search-preview">🔍 <b>AI 參考的網路時事來源：</b><br>${links.join(' ｜ ')}</div>`;
+        headerBannerHtml += `<div class="search-preview">📡 <b>時事雷達參考來源：</b><br>${links.join(' ｜ ')}</div>`;
       }
     }
 
-    if (utmNameInput === '__AI_GENERATE__' && parsed.utm_name_suggestion) {
-      document.getElementById('utm-name').value = parsed.utm_name_suggestion.toLowerCase().replace(/[^a-z0-9_]/g, '');
-    }
-    renderResults(resultData, searchSourcesHtml);
+    renderResults(resultData, headerBannerHtml);
 
-  } catch(e) {
+  } catch (e) {
     resContent.innerHTML = `<div class="error-box"><b>❌ 產出失敗</b><br>${escapeHTML(e.message)}</div>`;
-  } finally { btn.disabled = false; btn.textContent = '重新產出'; }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '重新產出提案文案';
+  }
 }
 
-function escapeHTML(str) { return String(str).replace(/[&<>'"]/g, t => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[t])); }
+function escapeHTML(str) {
+  return String(str || '').replace(/[&<>'"]/g, t => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t]));
+}
+
+function copyText(btnEl, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = btnEl.innerHTML;
+    btnEl.innerHTML = '✅ 已複製';
+    setTimeout(() => { btnEl.innerHTML = orig; }, 1500);
+  });
+}
 
 function renderResults(results, extraHeaderHtml = '') {
   let html = extraHeaderHtml;
   results.forEach((r, pI) => {
-    html += `<div class="result-block"><div class="platform-label">${escapeHTML(r.platform)}</div><div class="result-table-wrap"><table><thead><tr><th>欄位</th><th>文案與分析</th></tr></thead><tbody>`;
+    const cfg = PLATFORM_CONFIG[r.platform] || {};
+    html += `<div class="result-block" data-platform="${escapeHTML(r.platform)}" data-utm-url="${escapeHTML(r.fullUtmUrl)}">
+      <div class="platform-header">
+        <span class="platform-label">${escapeHTML(r.platform)}</span>
+        <span class="platform-utm-preview">UTM: ${escapeHTML(cfg.source || '-')} / ${escapeHTML(cfg.medium || '-')}</span>
+      </div>
+      <div class="result-table-wrap"><table><thead><tr><th>欄位與字數檢核</th><th>文案內容、合規燈號與解析</th></tr></thead><tbody>`;
+
     r.fields.forEach((f, fI) => {
       const cellId = `cell-${pI}-${fI}`;
-      html += `<tr><td>${escapeHTML(f.name)}<br><span style="color:var(--text-hint);font-size:11px;">${getCharCount(f.content)} 字</span></td>
-               <td id="${cellId}" data-original="${escapeHTML(f.content)}">
-                 <div class="content-text">${escapeHTML(f.content)}</div>
-                 ${f.analysis ? `<div class="analysis-box">💡 <b>解析：</b>${escapeHTML(f.analysis)}</div>` : ''}
-                 ${!f.name.includes('品質審查') ? `<button class="ab-test-btn" onclick="openABModal('${cellId}')">⚖️ 延伸 A/B Test</button>` : ''}
-               </td></tr>`;
+      const charCount = getCharCount(f.content);
+      const limit = getFieldLimit(r.platform, f.name);
+      const isOver = limit !== null && charCount > limit;
+      const limitText = limit !== null ? ` / 上限 ${limit} 字` : '';
+      const complianceWarns = checkComplianceWarnings(r.platform, f.name, f.content);
+
+      html += `<tr>
+        <td>
+          <strong>${escapeHTML(f.name)}</strong><br>
+          <span class="char-badge ${isOver ? 'over-limit' : ''}">${charCount} 字${limitText}${isOver ? ' ⚠️超字' : ''}</span>
+        </td>
+        <td id="${cellId}" data-original="${escapeHTML(f.content)}">
+          <div class="content-text">${escapeHTML(f.content)}</div>
+          ${complianceWarns.length > 0 ? `<div class="compliance-warn">🚨 <b>法遵/平台紅線提醒：</b>${escapeHTML(complianceWarns.join('；'))}</div>` : ''}
+          ${f.analysis ? `<div class="analysis-box">💡 <b>解析：</b>${escapeHTML(f.analysis)}</div>` : ''}
+          <div class="cell-actions">
+            <button class="mini-btn" onclick="copyText(this, document.getElementById('${cellId}').getAttribute('data-original'))">📋 複製文案</button>
+            ${!f.name.includes('設計視覺') ? `<button class="mini-btn" onclick="openABModal('${cellId}')">⚖️ 延伸 A/B Test</button>` : ''}
+          </div>
+        </td>
+      </tr>`;
     });
+
+    // 平台底部附上完整標準 UTM 網址列（推播除外）
+    if (cfg.hasUrl) {
+      html += `<tr>
+        <td><strong>標準 UTM 網址</strong><br><span class="char-badge">固定歸因</span></td>
+        <td>
+          <div class="utm-link-box">${escapeHTML(r.fullUtmUrl)}</div>
+          <div class="cell-actions">
+            <button class="mini-btn" onclick="copyText(this, '${escapeHTML(r.fullUtmUrl)}')">🔗 複製完整網址</button>
+          </div>
+        </td>
+      </tr>`;
+    }
+
     html += `</tbody></table></div></div>`;
   });
   document.getElementById('result-content').innerHTML = html;
 }
 
+// ============================================================================
+// 5. 延伸單一欄位 A/B Test
+// ============================================================================
 let currentABCellId = '';
 function openABModal(id) { currentABCellId = id; document.getElementById('ab-modal').style.display = 'flex'; }
 function closeABModal() { document.getElementById('ab-modal').style.display = 'none'; }
@@ -614,89 +818,126 @@ async function confirmABTest() {
   if (!v) return;
   const cell = document.getElementById(currentABCellId);
   const baseText = cell.getAttribute('data-original');
-  const btn = cell.querySelector('.ab-test-btn');
-  btn.textContent = '運算中...'; btn.disabled = true; closeABModal();
+  closeABModal();
 
   try {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: `你是一個 A/B Test 專家。以以下文案為 A 版，針對測試變因「${v}」產出 B 版對照組。A/B 版句型語感需 90% 一致。若有網址，UTM 後綴加 _a_[簡寫]，B版加 _b_[簡寫]。\n\n【A版】：\n${baseText}` }] }],
-        generationConfig: { responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { a_version: { type: 'STRING' }, b_version: { type: 'STRING' }, analysis: { type: 'STRING' } }, required: ['a_version', 'b_version', 'analysis'] } }
+        contents: [{ role: 'user', parts: [{ text: `你是一個銀行數位行銷 A/B Test 專家。請以以下文案為「A版」，針對測試變因「${v}」產出「B版」對照組。A/B 版句型語感需 90% 一致，並嚴格遵守金融合規與不可出現句號的規範。\n\n【A版】：\n${baseText}` }] }],
+        generationConfig: {
+          temperature: 0.4,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: { a_version: { type: 'STRING' }, b_version: { type: 'STRING' }, analysis: { type: 'STRING' } },
+            required: ['a_version', 'b_version', 'analysis']
+          }
+        }
       })
     });
     const d = await res.json();
     const p = JSON.parse(d.candidates[0].content.parts[0].text.replace(/^```(json)?\n?|```$/gm, '').trim());
-    
-    cell.innerHTML = `<div class="ab-result-container"><div class="ab-version-box ab-version-a"><span class="ab-label">A版</span><br>${escapeHTML(p.a_version)}</div>
-                      <div class="ab-version-box ab-version-b"><span class="ab-label">B版 (${escapeHTML(v)})</span><br>${escapeHTML(p.b_version)}</div>
-                      <div class="analysis-box" style="margin-top:0;">💡 <b>差異：</b>${escapeHTML(p.analysis)}</div></div>
-                      <button class="ab-test-btn" onclick="openABModal('${currentABCellId}')">🔄 改變因</button>`;
-    
+
+    cell.innerHTML = `<div class="ab-result-container">
+        <div class="ab-version-box ab-version-a"><span class="ab-label">A版</span><br>${escapeHTML(p.a_version)}</div>
+        <div class="ab-version-box ab-version-b"><span class="ab-label">B版 (${escapeHTML(v)})</span><br>${escapeHTML(p.b_version)}</div>
+        <div class="analysis-box" style="margin-top:0;">💡 <b>差異：</b>${escapeHTML(p.analysis)}</div>
+      </div>
+      <div class="cell-actions">
+        <button class="mini-btn" onclick="copyText(this, document.getElementById('${currentABCellId}').getAttribute('data-v-b'))">📋 複製 B 版</button>
+        <button class="mini-btn" onclick="openABModal('${currentABCellId}')">🔄 改變因</button>
+      </div>`;
+
     cell.setAttribute('data-is-extended', 'true');
     cell.setAttribute('data-v-a', p.a_version);
     cell.setAttribute('data-v-b', p.b_version);
     cell.setAttribute('data-v-analysis', p.analysis);
-  } catch(e) { alert(e.message); btn.textContent = '⚖️ 延伸 A/B Test'; btn.disabled = false; }
+  } catch (e) {
+    alert('延伸產出失敗：' + e.message);
+  }
 }
 
+// ============================================================================
+// 6. 進階上稿表 Excel 匯出（含專案總覽分頁與獨立 UTM 欄位）
+// ============================================================================
 function downloadExcel() {
   if (!resultData.length) return alert('目前尚無資料');
   if (typeof XLSX === 'undefined') return alert('XLSX 套件未載入');
 
   try {
     const wb = XLSX.utils.book_new();
+
+    // Sheet 1: 專案設定總覽
+    const overviewRows = [
+      ['Richart 信貸行銷文案上稿總覽表', ''],
+      ['產出日期', new Date().toLocaleString('zh-TW')],
+      ['信貸產品線', productSel.getValue()],
+      ['目標客群', audienceSel.getValue()],
+      ['新舊戶設定', customerTypeSel.getValue()],
+      ['核心痛點切角', painpointSel.getValue()],
+      ['文案架構', frameworkSel.getValue()],
+      ['促購元素', promoSel.getValue()],
+      ['活動情境補充', document.getElementById('context-brief').value.trim() || '無'],
+      ['UTM Campaign', resultData[0]?.utmCampaign || ''],
+      ['原始到達網址', document.getElementById('url').value.trim() || '未填寫']
+    ];
+    const wsOverview = XLSX.utils.aoa_to_sheet(overviewRows);
+    wsOverview['!cols'] = [{ wch: 22 }, { wch: 65 }];
+    XLSX.utils.book_append_sheet(wb, wsOverview, '0_專案設定總覽');
+
+    // Sheet 2+: 各平台獨立上稿分頁
     const resultBlocks = document.querySelectorAll('.result-block');
-    let sheetCount = 0;
-    const usedSheetNames = new Set();
+    const usedSheetNames = new Set(['0_專案設定總覽']);
 
     resultBlocks.forEach(block => {
-      const pRaw = block.querySelector('.platform-label').innerText;
+      const pRaw = block.getAttribute('data-platform') || 'Sheet';
+      const utmUrl = block.getAttribute('data-utm-url') || '';
       let pName = pRaw.replace(/[\\/*?:[\]]/g, '_').substring(0, 25);
-      
+
       let finalName = pName;
       let counter = 1;
       while (usedSheetNames.has(finalName)) {
-        finalName = pName + "_" + counter;
-        counter++;
+        finalName = pName + '_' + counter++;
       }
       usedSheetNames.add(finalName);
 
-      const rows = [['欄位', '文案內容', '字數(LEN)', '行銷切角解析']];
+      const rows = [['版位', '欄位名稱', '文案 / 視覺建議內容', '字數(LEN)', '字數上限', '完整帶 UTM 到達網址', '行銷切角與合規備註']];
       block.querySelectorAll('tbody tr').forEach(tr => {
-        const field = tr.querySelector('td:first-child').innerText.split('\n')[0];
+        const fieldCell = tr.querySelector('td:first-child');
+        const fieldName = fieldCell.querySelector('strong')?.innerText || '';
+        if (fieldName === '標準 UTM 網址') return; // 已獨立成欄，跳過重複列
+
+        const limit = getFieldLimit(pRaw, fieldName) || '-';
         const cell = tr.querySelector('td:nth-child(2)');
-        
+
         if (cell.getAttribute('data-is-extended') === 'true') {
           const va = cell.getAttribute('data-v-a') || '';
           const vb = cell.getAttribute('data-v-b') || '';
           const ana = cell.getAttribute('data-v-analysis') || '';
-          rows.push([field + ' (A版)', va, getCharCount(va), '延伸 A/B Test 基底']);
-          rows.push([field + ' (B版)', vb, getCharCount(vb), '差異：' + ana]);
+          rows.push([pRaw, fieldName + ' (A版)', va, getCharCount(va), limit, utmUrl, '延伸 A/B Test 基底']);
+          rows.push([pRaw, fieldName + ' (B版)', vb, getCharCount(vb), limit, utmUrl, '差異：' + ana]);
         } else {
           const content = cell.getAttribute('data-original') || '';
           const analysisBox = cell.querySelector('.analysis-box');
-          const analysis = analysisBox ? analysisBox.innerText.replace(/💡 解析：/, '').trim() : '';
-          rows.push([field, content, getCharCount(content), analysis]);
+          const warnBox = cell.querySelector('.compliance-warn');
+          let note = analysisBox ? analysisBox.innerText.replace(/💡 解析：/, '').trim() : '';
+          if (warnBox) note = `[${warnBox.innerText.trim()}] ` + note;
+          rows.push([pRaw, fieldName, content, getCharCount(content), limit, utmUrl, note]);
         }
       });
-      
+
       if (rows.length > 1) {
         const ws = XLSX.utils.aoa_to_sheet(rows);
-        ws['!cols'] = [{wch:18}, {wch:70}, {wch:10}, {wch:40}];
+        ws['!cols'] = [{ wch: 12 }, { wch: 18 }, { wch: 65 }, { wch: 10 }, { wch: 10 }, { wch: 45 }, { wch: 40 }];
         XLSX.utils.book_append_sheet(wb, ws, finalName);
-        sheetCount++;
       }
     });
 
-    if (sheetCount > 0) {
-      XLSX.writeFile(wb, `Richart文案_${new Date().toISOString().slice(0,10)}.xlsx`);
-    } else {
-      alert('無有效文案資料可匯出');
-    }
+    XLSX.writeFile(wb, `Richart信貸上稿表_${new Date().toISOString().slice(0, 10)}.xlsx`);
   } catch (err) {
     console.error(err);
-    alert('Excel 匯出時發生技術錯誤：' + err.message);
+    alert('Excel 匯出時發生錯誤：' + err.message);
   }
 }
 </script>
