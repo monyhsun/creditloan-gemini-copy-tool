@@ -68,6 +68,7 @@
   .btn-primary { width: 100%; padding: 13px; font-size: 15px; font-weight: 700; background: var(--accent-bg); color: var(--accent-text); border: none; border-radius: var(--radius); margin-top: .5rem; cursor: pointer; letter-spacing: .04em; transition: opacity .15s; }
   .btn-primary:hover { opacity: .85; }
   .btn-primary:disabled { opacity: .4; cursor: not-allowed; }
+  .action-row { display: flex; gap: 10px; margin-top: 16px; }
 
   /* ── 平台按鈕 ── */
   .platform-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -83,11 +84,8 @@
   .loading-step.active { background: var(--success-bg); border-color: #B6EDD1; color: var(--success-text); }
   .loading-step.done { background: var(--bg); color: var(--text-muted); }
   .loading-step .step-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
-  .loading-dots::after { content: ''; animation: dots 1.2s steps(4, end) infinite; }
-  @keyframes dots { 0%,20%{content:''} 40%{content:'.'} 60%{content:'..'} 80%,100%{content:'...'} }
 
-  .search-preview { background: #F0F7FF; border: 1px solid #C0D8F5; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; color: #2A4A7A; line-height: 1.7; white-space: pre-wrap; word-break: break-word; max-height: 100px; overflow-y: auto; margin-top: 8px; }
-  .cache-badge { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 10px; background: #D4EDDA; color: #1A7A4A; margin-left: 6px; font-weight: 600; vertical-align: middle; }
+  .search-preview { background: #F0F7FF; border: 1px solid #C0D8F5; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; color: #2A4A7A; line-height: 1.7; margin-bottom: 14px; }
   .error-box { background: var(--danger-bg); color: var(--danger-text); border: 1px solid #F5CCCC; border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13px; line-height: 1.6; }
 
   /* ── 結果區與 A/B Test UI ── */
@@ -115,7 +113,7 @@
 
   /* ── Modal ── */
   .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
-  .modal-box { background: var(--surface); width: 90%; max-width: 400px; padding: 24px; border-radius: var(--radius); box-shadow: 0 10px 25 rgba(0,0,0,0.1); }
+  .modal-box { background: var(--surface); width: 90%; max-width: 400px; padding: 24px; border-radius: var(--radius); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
   .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
   .modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
 
@@ -126,7 +124,7 @@
 <body>
 <header>
   <span class="header-title">Richart 文案平台</span>
-  <span class="header-sub">MarTech 引擎 v4.3 (穩定下載版) · gemini-3-flash-preview</span>
+  <span class="header-sub">MarTech 引擎 v4.4 · gemini-3-flash-preview</span>
 </header>
 <main>
 
@@ -207,7 +205,6 @@
       </div>
       <div class="style-chip-container" id="style-chip-container">
         <span class="hint" id="chip-empty-hint" style="margin:auto; color:var(--text-hint);">目前尚未加入任何風格。</span>
-        <!-- 動態標籤 -->
       </div>
     </div>
 
@@ -297,10 +294,10 @@ const PLATFORM_SPECS = {
 const STYLE_OPTIONS = ['直接促銷', '朋友對話感', '親切感', '幽默感', '質感文青'];
 
 const STYLE_PERSONAS = {
-  '朋友對話感': '你你是 30 歲的理財同溫層好友，語氣活潑有趣、不說教，能自然運用當代網路語助詞、迷因（如：笑死、真香、諧音梗、超神、超猛這種），但請確保語感像真人聊天，不刻意堆疊流行語',
+  '朋友對話感': '你是 30 歲的理財同溫層好友，語氣活潑有趣、不說教，能自然運用當代網路語助詞、迷因（如：笑死、真香、諧音梗、超神、超猛這種），但請確保語感像真人聊天，不刻意堆疊流行語。',
   '親切感': '你是充滿同理心的數位理財顧問，語氣溫暖體貼，擅長站在客戶視角、用感性且專業的方式緩解財務壓力。',
   '幽默感': '你是一位愛玩諧音梗與流行文化梗的社群行銷高手，說話幽默不帶刺、不諷刺、不說反話，且擅長『一本正經講幹話』，能巧妙將歌詞、經典語錄或迷因融入金融文案，語氣活潑且具備強烈反差感。',
-  '質感文青': '你是追求極簡美學的『願景導向設計師』。語氣自信且具備高度洞察，偏好用對比來簡化問題，強調產品是為了成就用戶的偉大夢想，而非單純的功能介紹',
+  '質感文青': '你是追求極簡美學的『願景導向設計師』。語氣自信且具備高度洞察，偏好用對比來簡化問題，強調產品是為了成就用戶的偉大夢想，而非單純的功能介紹。',
   '直接促銷': '你是追求高轉化率的銀行業成長駭客，語氣專業果斷、數據導向，開門見山強調優惠與數字，並給予強烈的行動導引。'
 };
 
@@ -314,7 +311,7 @@ const SYSTEM_PROMPT_BASE = `
 【二、標點與字數（致命紅線）】
 1. 除「小括號()」與「數字千分位」外，其餘標點全形。嚴禁英文句點「.」。全篇不出現句號。語句間的銜接請優先使用逗號、頓號，必要時才使用感嘆號、分號、問號、波浪號等其它符號銜接。
 2. 絕對不能超過各平台字數上限。
-3. 視覺化數字： 所有的百分比請使用數字與符號（例如：2.1%），不要寫中文字（例如：二點一趴）
+3. 視覺化數字：所有的百分比請使用數字與符號（例如：2.1%），不要寫中文字（例如：二點一趴）
 
 【三、警語動態生成規則】
 - 提到「時間」→ 結尾加：以實際撥款時間為準
@@ -328,8 +325,8 @@ const STYLE_PROMPT_GUIDELINES = `
 【四、文案風格與 Few-Shot 範本（嚴格模仿節奏）】
 1. 朋友對話感：嘿，你沒接到的那通電話是我Richart打的啦，想跟你說，Richart信貸App就能申請，核貸後最快18分鐘撥款，有資金需求不用等人聯絡你喔...；欸~你知道L小姐在Richart申請10萬元信貸，當天就撥款了耶，如果急用錢要不要試試看...
 2. 親切感：Hi,居家風格由你做主，資金週轉我來搞定》核貸NT$50萬...；緊急週轉不該是沉重的負擔，撥貸10萬日付最低140元，每天少喝一杯星巴克，錢我先幫你搞定，等你錢到位，提前還款免手續費...；漏接我們的電話？沒關係，我們本就不該打擾你，Richart信貸不必對話不必等待，線上3分鐘就能申請...
-3. 幽默感：終於看開，錢回不來，我們面前，太多阻礙，別讓資金成為你美好生活的阻礙，Richart 信貸最長可分120期還款，居家裝潢修繕也能很輕鬆；	阿姨，我不想努力了... 但有Richart你可能就不需要阿姨！Richart信貸最長可分120期還款，...；	最怕空氣突然安靜，尤其是跟朋友急著調錢的那瞬間，Richart信貸申請最快3分鐘，核貸後最快18分鐘撥款，需要錢不用欠人情  
-4. 質感文青：設計一個家，需要一千個決定，但資金只需要Richart信貸，最長120期，月付4,623元起，讓你輕鬆創造你的世界...；	漏接我們的電話？沒關係，我們本就不該打擾你，Richart信貸不必對話不必等待，線上3分鐘就能申請...
+3. 幽默感：終於看開，錢回不來，我們面前，太多阻礙，別讓資金成為你美好生活的阻礙，Richart 信貸最長可分120期還款，居家裝潢修繕也能很輕鬆；阿姨，我不想努力了... 但有Richart你可能就不需要阿姨！Richart信貸最長可分120期還款，...；最怕空氣突然安靜，尤其是跟朋友急著調錢的那瞬間，Richart信貸申請最快3分鐘，核貸後最快18分鐘撥款，需要錢不用欠人情  
+4. 質感文青：設計一個家，需要一千個決定，但資金只需要Richart信貸，最長120期，月付4,623元起，讓你輕鬆創造你的世界...；漏接我們的電話？沒關係，我們本就不該打擾你，Richart信貸不必對話不必等待，線上3分鐘就能申請...
 5. 直接促銷：只是短期小額周轉，何必付上千元手續費還綁約？Richart 信貸...`;
 
 // ============================================================================
@@ -419,12 +416,12 @@ function renderChips() {
   const c = document.getElementById('style-chip-container');
   const counter = document.getElementById('multi-style-counter');
   if (multiStyles.length === 0) {
-    c.innerHTML = '<span class="hint" style="margin:auto; color:var(--text-hint);">尚未加入風格</span>';
-    counter.textContent = '將產出 0 組 (上限 5 組)';
+    c.innerHTML = '<span class="hint" style="margin:auto; color:var(--text-hint);">目前尚未加入任何風格。</span>';
+    counter.textContent = '將產出 0 組文案 (上限 5 組)';
     return;
   }
   c.innerHTML = multiStyles.map((s, i) => `<div class="style-chip">${s} <span class="del-chip" onclick="removeStyleChip(${i})">✖</span></div>`).join('');
-  counter.textContent = `將產出 ${multiStyles.length} 組 (上限 5 組)`;
+  counter.textContent = `將產出 ${multiStyles.length} 組文案 (上限 5 組)`;
 }
 function checkHumorVisibility() {
   const box = document.getElementById('global-humor-box');
@@ -433,7 +430,7 @@ function checkHumorVisibility() {
 }
 function saveKey() {
   const v = document.getElementById('api-key').value.trim();
-  if (!v.startsWith('AIza')) { alert('格式錯誤'); return; }
+  if (!v.startsWith('AIza')) { alert('格式錯誤，請輸入以 AIza 開頭的 Gemini API Key'); return; }
   apiKey = v; document.getElementById('api-key').value = '••••••••••••••••••••••••••••••';
   document.getElementById('key-status').style.display = 'block';
 }
@@ -444,19 +441,32 @@ function saveKey() {
 function getCharCount(str) { let l = 0; if(!str) return 0; for (let i = 0; i < str.length; i++) l += str.charCodeAt(i) > 255 ? 1 : 0.5; return Math.ceil(l); }
 
 async function generate() {
-  if (!apiKey) { alert('請儲存 API Key'); return; }
+  if (!apiKey) { alert('請先儲存 Gemini API Key'); return; }
+  
+  // 防呆檢查：模式 2 或 3 必須至少加入一種風格
+  if (currentMode !== 1 && multiStyles.length === 0) {
+    alert('請先在「產出模式與風格設定」中至少加入 1 個風格！');
+    return;
+  }
+
   const platforms = [...document.querySelectorAll('.platform-btn.active')].map(b => b.dataset.p);
-  if (!platforms.length) { alert('請選擇平台'); return; }
+  if (!platforms.length) { alert('請至少選擇 1 個投放平台'); return; }
+
+  // 檢查是否啟用幽默搜尋與素材
+  const hasHumor = (currentMode === 1 && mode1StyleSel.getValue() === '幽默感') || (currentMode !== 1 && multiStyles.includes('幽默感'));
+  const useSearch = hasHumor && document.getElementById('global-humor-search').checked;
+  const humorMaterial = hasHumor ? document.getElementById('global-humor-material').value.trim() : '';
 
   const btn = document.getElementById('gen-btn');
   btn.disabled = true; btn.textContent = '運算中...';
   const resContent = document.getElementById('result-content');
   document.getElementById('result-area').style.display = 'block';
-  resContent.innerHTML = `<div class="loading-step active"><span class="step-icon">⏳</span><span>分析需求與撰寫文案中...</span></div>`;
+  resContent.innerHTML = `<div class="loading-step active"><span class="step-icon">⏳</span><span>${useSearch ? '正在透過 Google Search 搜尋最新時事與網路梗，並撰寫文案中...' : '分析需求與撰寫文案中...'}</span></div>`;
 
   try {
     const prod = productSel.getValue();
     const conf = PRODUCT_CONFIG[prod];
+    const customerType = customerTypeSel.getValue();
     const url = document.getElementById('url').value.trim() || '[網址]';
     const utmNameInput = document.getElementById('utm-name').value.trim() || '__AI_GENERATE__'; 
     const utmDate = document.getElementById('utm-date').value.trim() || getDefaultDate();
@@ -468,73 +478,122 @@ async function generate() {
 1. 原始網址為：「${url}」。
 2. 組合格式：${url}?utm_source=[來源]&utm_medium=[媒介]&utm_campaign=${utmCampaign}&utm_content=[內容]
 3. [內容] 邏輯：
-   - 前綴：推播/簡訊/BTS = textlink | EDM = button | 其餘 = banner
-   - 後綴：模式一為 _a_[變因], _b_[變因] | 模式二/三 為 _g[N]_[簡寫]
-   - 範例：banner_g1_fast
+  - 前綴：推播/簡訊/BTS = textlink | EDM = button | 其餘 = banner
+  - 後綴：模式一為 _a_[變因], _b_[變因] | 模式二/三 為 _g[N]_[簡寫]
+  - 範例：banner_g1_fast
 4. ⚠️ 推播(Push)：嚴禁包含任何網址連結。
 5. ⚠️ Meta/FB：連結必須在文案前三句內。`;
 
+    // 動態注入風格人設與模式邏輯
     if (currentMode === 1) {
-      promptLogic += `\n【模式一：同風格 A/B 測試】\n測試風格：${mode1StyleSel.getValue()}\n測試變因：${mode1VariableSel.getValue()}\n要求：產出 A/B 版。`;
+      const s1 = mode1StyleSel.getValue();
+      const persona1 = STYLE_PERSONAS[s1] ? `\n人設指導：${STYLE_PERSONAS[s1]}` : '';
+      promptLogic += `\n【模式一：同風格 A/B 測試】\n測試風格：${s1}${persona1}\n測試變因：${mode1VariableSel.getValue()}\n要求：產出 A/B 版。`;
     } else if (currentMode === 2) {
-      promptLogic += `\n【模式二：不同風格統一切角】\n指定風格：${multiStyles.join(', ')}\n要求：所有組別主打相同產品特性。`;
+      const uniquePersonas = [...new Set(multiStyles)].map(s => STYLE_PERSONAS[s] ? `- ${s}：${STYLE_PERSONAS[s]}` : '').filter(Boolean).join('\n');
+      promptLogic += `\n【模式二：不同風格統一切角】\n指定風格清單（共 ${multiStyles.length} 組）：${multiStyles.join(', ')}\n風格人設參考：\n${uniquePersonas}\n要求：所有組別主打相同產品特性與痛點，僅依指定風格切換語氣。`;
     } else {
-      promptLogic += `\n【模式三：各自切角自由發想】\n指定風格：${multiStyles.join(', ')}\n要求：每組發揮不同產品特色的痛點。`;
+      const uniquePersonas = [...new Set(multiStyles)].map(s => STYLE_PERSONAS[s] ? `- ${s}：${STYLE_PERSONAS[s]}` : '').filter(Boolean).join('\n');
+      promptLogic += `\n【模式三：各自切角自由發想】\n指定風格清單（共 ${multiStyles.length} 組）：${multiStyles.join(', ')}\n風格人設參考：\n${uniquePersonas}\n要求：每組發揮不同產品特色的痛點與生活場景。`;
     }
 
-    const userMsg = `目標：${audienceSel.getValue()}\n痛點：${painpointSel.getValue()}\n架構：${frameworkSel.getValue()}\n促購：${promoSel.getValue()}\n請產出以下平台：\n${platforms.map(p => `- ${p}：${PLATFORM_SPECS[p]}`).join('\n')}`;
+    // 幽默感素材與搜尋指令
+    if (hasHumor) {
+      promptLogic += `\n\n【幽默感特別指令】`;
+      if (humorMaterial) {
+        promptLogic += `\n- 使用者指定要玩的梗/素材：「${humorMaterial}」，請務必自然融入幽默感版本的文案中。`;
+      }
+      if (useSearch) {
+        promptLogic += `\n- 已啟用 Google 搜尋：請先搜尋台灣近期社群（Threads、Dcard、PTT）熱門諧音梗、流行語或迷因，挑選適合金融信貸且不低俗的梗融入文案，並在解析欄位說明使用了哪個時事/流行梗。`;
+      }
+    }
+
+    // 組裝新舊戶策略說明
+    let customerStrategy = customerType;
+    if (customerType === '新戶') customerStrategy += '（溝通重點：強調初次申貸門檻低、線上快速申辦、首貸無負擔）';
+    else if (customerType === '舊戶') customerStrategy += '（溝通重點：強調Richart老客戶專屬禮遇、免重複繁瑣資料、核貸更迅速）';
+
+    const userMsg = `目標客群：${audienceSel.getValue()}\n新舊戶設定：${customerStrategy}\n痛點切角：${painpointSel.getValue()}\n文案架構：${frameworkSel.getValue()}\n促購元素：${promoSel.getValue()}\n請產出以下平台：\n${platforms.map(p => `- ${p}：${PLATFORM_SPECS[p]}`).join('\n')}`;
+
+    // 建構 API Request Body
+    const requestBody = {
+      systemInstruction: { parts: [{ text: promptLogic + STYLE_PROMPT_GUIDELINES }] },
+      contents: [{ role: 'user', parts: [{ text: userMsg }] }],
+      generationConfig: {}
+    };
+
+    if (useSearch) {
+      // 啟用 Google Search Grounding 時，改以文字指令約束 JSON 結構以避免與 responseSchema 衝突
+      requestBody.tools = [{ googleSearch: {} }];
+      requestBody.contents[0].parts[0].text += `\n\n【輸出格式鐵律】請直接輸出純合法的 JSON 字串（不要包含 \`\`\`json 標記），結構必須為：{"utm_name_suggestion":"英文底線命名","results":[{"platform":"平台名","fields":[{"name":"欄位名","content":"文案內容","analysis":"切角與用梗解析"}]}]}`;
+    } else {
+      requestBody.generationConfig = {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            utm_name_suggestion: { type: 'STRING' },
+            results: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  platform: { type: 'STRING' },
+                  fields: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, content: { type: 'STRING' }, analysis: { type: 'STRING' } }, required: ['name', 'content'] } }
+                }, required: ['platform', 'fields']
+              }
+            }
+          }, required: ['results']
+        }
+      };
+    }
 
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: promptLogic + STYLE_PROMPT_GUIDELINES }] },
-        contents: [{ role: 'user', parts: [{ text: userMsg }] }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: 'OBJECT',
-            properties: {
-              utm_name_suggestion: { type: 'STRING' },
-              results: {
-                type: 'ARRAY',
-                items: {
-                  type: 'OBJECT',
-                  properties: {
-                    platform: { type: 'STRING' },
-                    fields: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, content: { type: 'STRING' }, analysis: { type: 'STRING' } }, required: ['name', 'content'] } }
-                  }, required: ['platform', 'fields']
-                }
-              }
-            }, required: ['results']
-          }
-        }
-      })
+      body: JSON.stringify(requestBody)
     });
 
     const data = await res.json();
     if (data.error) throw new Error(data.error.message);
-    const parsed = JSON.parse(data.candidates[0].content.parts[0].text.replace(/^```(json)?\n?|```$/gm, '').trim());
+
+    // 擷取文字與搜尋來源
+    const candidate = data.candidates[0];
+    const rawText = candidate.content.parts.map(p => p.text || '').join('').replace(/^```(json)?\n?|```$/gm, '').trim();
+    const parsed = JSON.parse(rawText);
     resultData = parsed.results;
+
+    // 擷取 Google Search Grounding 參考來源（若有）
+    let searchSourcesHtml = '';
+    const groundingChunks = candidate.groundingMetadata?.groundingChunks;
+    if (groundingChunks && groundingChunks.length > 0) {
+      const links = groundingChunks
+        .filter(c => c.web && c.web.uri)
+        .slice(0, 4)
+        .map(c => `<a href="${escapeHTML(c.web.uri)}" target="_blank" style="color:#1A56DB;text-decoration:underline;">${escapeHTML(c.web.title || c.web.uri)}</a>`);
+      if (links.length > 0) {
+        searchSourcesHtml = `<div class="search-preview">🔍 <b>AI 參考的網路時事來源：</b><br>${links.join(' ｜ ')}</div>`;
+      }
+    }
 
     if (utmNameInput === '__AI_GENERATE__' && parsed.utm_name_suggestion) {
       document.getElementById('utm-name').value = parsed.utm_name_suggestion.toLowerCase().replace(/[^a-z0-9_]/g, '');
     }
-    renderResults(resultData);
+    renderResults(resultData, searchSourcesHtml);
 
   } catch(e) {
-    resContent.innerHTML = `<div class="error-box"><b>❌ 產出失敗</b><br>${e.message}</div>`;
+    resContent.innerHTML = `<div class="error-box"><b>❌ 產出失敗</b><br>${escapeHTML(e.message)}</div>`;
   } finally { btn.disabled = false; btn.textContent = '重新產出'; }
 }
 
-function escapeHTML(str) { return str.replace(/[&<>'"]/g, t => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[t])); }
+function escapeHTML(str) { return String(str).replace(/[&<>'"]/g, t => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[t])); }
 
-function renderResults(results) {
-  let html = '';
+function renderResults(results, extraHeaderHtml = '') {
+  let html = extraHeaderHtml;
   results.forEach((r, pI) => {
-    html += `<div class="result-block"><div class="platform-label">${r.platform}</div><div class="result-table-wrap"><table><thead><tr><th>欄位</th><th>文案與分析</th></tr></thead><tbody>`;
+    html += `<div class="result-block"><div class="platform-label">${escapeHTML(r.platform)}</div><div class="result-table-wrap"><table><thead><tr><th>欄位</th><th>文案與分析</th></tr></thead><tbody>`;
     r.fields.forEach((f, fI) => {
       const cellId = `cell-${pI}-${fI}`;
-      html += `<tr><td>${f.name}<br><span style="color:var(--text-hint);font-size:11px;">${getCharCount(f.content)} 字</span></td>
+      html += `<tr><td>${escapeHTML(f.name)}<br><span style="color:var(--text-hint);font-size:11px;">${getCharCount(f.content)} 字</span></td>
                <td id="${cellId}" data-original="${escapeHTML(f.content)}">
                  <div class="content-text">${escapeHTML(f.content)}</div>
                  ${f.analysis ? `<div class="analysis-box">💡 <b>解析：</b>${escapeHTML(f.analysis)}</div>` : ''}
@@ -593,10 +652,8 @@ function downloadExcel() {
 
     resultBlocks.forEach(block => {
       const pRaw = block.querySelector('.platform-label').innerText;
-      // 處理 Excel 工作表名稱限制 (長度與非法字元)
       let pName = pRaw.replace(/[\\/*?:[\]]/g, '_').substring(0, 25);
       
-      // 名稱唯一化檢查
       let finalName = pName;
       let counter = 1;
       while (usedSheetNames.has(finalName)) {
