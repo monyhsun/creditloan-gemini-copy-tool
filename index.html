@@ -645,8 +645,8 @@ async function generate() {
   const resContent = document.getElementById('result-content');
   document.getElementById('result-area').style.display = 'block';
 
-  // 即時讀秒進度提示
   let seconds = 0;
+  let completedCount = 0;
   let currentStage = '步驟 1/2：正在向雲端中台取得最新法遵與產品規則...';
   const updateLoading = () => {
     resContent.innerHTML = `<div class="loading-step"><span>⏳</span><span>${currentStage}（已耗時 <b>${seconds}</b> 秒）</span></div>`;
@@ -655,7 +655,7 @@ async function generate() {
   const timer = setInterval(() => { seconds++; updateLoading(); }, 1000);
 
   try {
-    // 步驟 1：向 GAS 取得組裝好的機密 Prompt
+    // 步驟 1：向 GAS 取得組裝好的 Prompt（可考慮在 GAS 端也支援按平台拆分，或於前端拆分）
     const gasRes = await fetch(GAS_WEBAPP_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -681,84 +681,111 @@ async function generate() {
     if (gasJson.status !== 'success') throw new Error(gasJson.message);
     const { systemInstruction, userMsg, temperature, groupCode, platformMetaMap } = gasJson.data;
 
-    // 步驟 2：瀏覽器直連 Google Gemini API
-    currentStage = useSearch 
-      ? '步驟 2/2：直連 Gemini 啟動時事雷達搜尋並生成文案...' 
-      : '步驟 2/2：直連 Gemini 進行受眾推演與多平台文案撰寫...';
+    // 步驟 2：針對每個勾選的平台「並行發送」獨立請求，避免單一請求過大卡死
+    currentStage = `步驟 2/2：並行生成 ${platforms.length} 個平台文案（已完成 ${completedCount}/${platforms.length}）...`;
     updateLoading();
 
-    const requestBody = {
-      systemInstruction: { parts: [{ text: systemInstruction }] },
-      contents: [{ role: 'user', parts: [{ text: userMsg }] }],
-      generationConfig: {
-        temperature: temperature,
-        thinkingConfig: { thinkingBudget: 512 }
+    const fetchSinglePlatform = async (targetPlatform) => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 75000); // 單一平台 75 秒超時保護
+
+      const scopedUserMsg = `${userMsg}\n\n【重要指令】本次請求請「只針對 ${targetPlatform} 這一個平台」產出 results 陣列（results 中僅需包含 ${targetPlatform}），不要產出其他平台，以加快回應速度。`;
+
+      const requestBody = {
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: [{ role: 'user', parts: [{ text: scopedUserMsg }] }],
+        generationConfig: {
+          temperature: temperature,
+          thinkingConfig: { thinkingBudget: 128 } // 降低思考預算，大幅加速首字回應
+        }
+      };
+
+      if (useSearch) {
+        requestBody.tools = [{ googleSearch: {} }];
+        requestBody.contents[0].parts[0].text += `\n\n請直接輸出純合法 JSON 字串（勿加 markdown 標記）：{"utm_name_suggestion":"英文底線命名","audience_insight":"受眾心理洞察","results":[{"platform":"${targetPlatform}","utm_content_tag":"英文標籤","fields":[{"name":"欄位名稱","content":"文案內容","analysis":"解析"}]}]}`;
+      } else {
+        requestBody.generationConfig.responseMimeType = 'application/json';
+        requestBody.generationConfig.responseSchema = {
+          type: 'OBJECT',
+          properties: {
+            utm_name_suggestion: { type: 'STRING' },
+            audience_insight: { type: 'STRING' },
+            results: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  platform: { type: 'STRING' },
+                  utm_content_tag: { type: 'STRING' },
+                  fields: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: { name: { type: 'STRING' }, content: { type: 'STRING' }, analysis: { type: 'STRING' } },
+                      required: ['name', 'content']
+                    }
+                  }
+                },
+                required: ['platform', 'fields']
+              }
+            }
+          },
+          required: ['results']
+        };
+      }
+
+      try {
+        const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(requestBody),
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        const data = await geminiRes.json();
+        if (geminiRes.status === 429 || (data.error && data.error.code === 429)) {
+          recordUsageStats(1, 0, true);
+          throw new Error(`[${targetPlatform}] 已達免費額度上限或每分鐘請求過快 (429)`);
+        }
+        if (data.error) throw new Error(`[${targetPlatform}] ${data.error.message}`);
+
+        recordUsageStats(1, data.usageMetadata?.totalTokenCount || 0, false);
+
+        const candidate = data.candidates[0];
+        const rawText = candidate.content.parts.map(p => p.text || '').join('').replace(/^```(json)?\n?|```$/gm, '').trim();
+        const parsed = JSON.parse(rawText);
+
+        completedCount++;
+        currentStage = `步驟 2/2：並行生成 ${platforms.length} 個平台文案（已完成 ${completedCount}/${platforms.length}）...`;
+        updateLoading();
+
+        return { parsed, candidate };
+      } catch (err) {
+        clearTimeout(timeoutId);
+        if (err.name === 'AbortError') {
+          throw new Error(`[${targetPlatform}] 生成超過 75 秒逾時，建議減少風格組數或取消勾選時事雷達後重試。`);
+        }
+        throw err;
       }
     };
 
-    if (useSearch) {
-      requestBody.tools = [{ googleSearch: {} }];
-      requestBody.contents[0].parts[0].text += `\n\n請直接輸出純合法 JSON 字串（勿加 markdown 標記）：{"utm_name_suggestion":"英文底線命名","audience_insight":"受眾心理洞察","results":[{"platform":"平台名稱","utm_content_tag":"英文標籤","fields":[{"name":"欄位名稱","content":"文案內容","analysis":"解析"}]}]}`;
-    } else {
-      requestBody.generationConfig.responseMimeType = 'application/json';
-      requestBody.generationConfig.responseSchema = {
-        type: 'OBJECT',
-        properties: {
-          utm_name_suggestion: { type: 'STRING' },
-          audience_insight: { type: 'STRING' },
-          results: {
-            type: 'ARRAY',
-            items: {
-              type: 'OBJECT',
-              properties: {
-                platform: { type: 'STRING' },
-                utm_content_tag: { type: 'STRING' },
-                fields: {
-                  type: 'ARRAY',
-                  items: {
-                    type: 'OBJECT',
-                    properties: { name: { type: 'STRING' }, content: { type: 'STRING' }, analysis: { type: 'STRING' } },
-                    required: ['name', 'content']
-                  }
-                }
-              },
-              required: ['platform', 'fields']
-            }
-          }
-        },
-        required: ['results']
-      };
-    }
+    // 同時發出所有選定平台的請求
+    const allResponses = await Promise.all(platforms.map(p => fetchSinglePlatform(p)));
 
-    const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(requestBody)
-    });
+    // 合併各平台回傳結果
+    const firstParsed = allResponses[0].parsed;
+    const mergedResults = allResponses.flatMap(res => res.parsed.results || []);
 
-    const data = await geminiRes.json();
-    if (geminiRes.status === 429 || (data.error && data.error.code === 429)) {
-      recordUsageStats(1, 0, true);
-      throw new Error('已達今日免費額度上限或每分鐘請求過快 (429)，請等待台灣時間下午 16:00 重置，或更換另一組 Key。');
-    }
-    if (data.error) throw new Error(data.error.message);
-
-    recordUsageStats(1, data.usageMetadata?.totalTokenCount || 0, false);
-
-    const candidate = data.candidates[0];
-    const rawText = candidate.content.parts.map(p => p.text || '').join('').replace(/^```(json)?\n?|```$/gm, '').trim();
-    const parsed = JSON.parse(rawText);
-
-    // 組裝標準 UTM 網址
     const rawUrl = document.getElementById('url').value.trim();
     const utmNameInput = document.getElementById('utm-name').value.trim();
     const utmDate = document.getElementById('utm-date').value.trim() || getDefaultDate();
-    const finalUtmName = utmNameInput || (parsed.utm_name_suggestion || 'promo').toLowerCase().replace(/[^a-z0-9_]/g, '');
+    const finalUtmName = utmNameInput || (firstParsed.utm_name_suggestion || 'promo').toLowerCase().replace(/[^a-z0-9_]/g, '');
     if (!utmNameInput) document.getElementById('utm-name').value = finalUtmName;
 
     const utmCampaign = `richart_${groupCode}loan${finalUtmName}_${utmDate}`;
 
-    resultData = (parsed.results || []).map(r => {
+    resultData = mergedResults.map(r => {
       const meta = platformMetaMap[r.platform] || {};
       let fullUtmUrl = '（推播版位不帶外部網址）';
       if (meta.hasUrl) {
@@ -775,13 +802,15 @@ async function generate() {
     });
 
     let headerBannerHtml = '';
-    if (parsed.audience_insight) {
-      headerBannerHtml += `<div class="search-preview" style="background:#FAF9F5; border-color:#D6D3C9; color:#333;">🧠 <b>受眾心理洞察推演：</b>${escapeHTML(parsed.audience_insight)}</div>`;
+    if (firstParsed.audience_insight) {
+      headerBannerHtml += `<div class="search-preview" style="background:#FAF9F5; border-color:#D6D3C9; color:#333;">🧠 <b>受眾心理洞察推演：</b>${escapeHTML(firstParsed.audience_insight)}</div>`;
     }
-    const groundingChunks = candidate.groundingMetadata?.groundingChunks || [];
+    const groundingChunks = allResponses.flatMap(res => res.candidate.groundingMetadata?.groundingChunks || []);
     if (groundingChunks.length > 0) {
-      const links = groundingChunks.filter(c => c.web && c.web.uri).slice(0, 4).map(c => `<a href="${escapeHTML(c.web.uri)}" target="_blank" style="color:#1A56DB;text-decoration:underline;">${escapeHTML(c.web.title || c.web.uri)}</a>`);
-      if (links.length > 0) headerBannerHtml += `<div class="search-preview">📡 <b>時事雷達參考來源：</b><br>${links.join(' ｜ ')}</div>`;
+      const uniqueLinks = [...new Map(
+        groundingChunks.filter(c => c.web && c.web.uri).map(c => [c.web.uri, c.web])
+      ).values()].slice(0, 4).map(w => `<a href="${escapeHTML(w.uri)}" target="_blank" style="color:#1A56DB;text-decoration:underline;">${escapeHTML(w.title || w.uri)}</a>`);
+      if (uniqueLinks.length > 0) headerBannerHtml += `<div class="search-preview">📡 <b>時事雷達參考來源：</b><br>${uniqueLinks.join(' ｜ ')}</div>`;
     }
 
     renderResults(resultData, headerBannerHtml);
