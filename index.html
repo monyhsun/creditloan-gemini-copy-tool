@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Richart 信貸文案發想平台 v6.1</title>
+<title>Richart 信貸文案發想平台 v6.2</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -142,7 +142,7 @@
 <body>
 <header>
   <span class="header-title">Richart 信貸文案平台</span>
-  <span class="header-sub">MarTech 引擎 v6.1 (雲端規則中台 · BYOK 自帶金鑰版)</span>
+  <span class="header-sub">MarTech 引擎 v6.2 (雲端中台快取 · 極速直連版)</span>
 </header>
 <main>
 
@@ -154,7 +154,7 @@
     <div class="sync-bar">
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <span class="sync-badge" id="sync-status-badge">⏳ 正在從 Google Sheets 同步最新產品與平台設定...</span>
-        <button class="btn btn-sm" onclick="loadRemoteConfig()">🔄 重新同步設定</button>
+        <button class="btn btn-sm" onclick="loadRemoteConfig(true)">🔄 重新同步設定</button>
       </div>
       <span class="hint">產品利率、客群與平台字數由雲端統一控管</span>
     </div>
@@ -168,7 +168,7 @@
       </div>
       <div class="key-status" id="key-status">✅ 已儲存於本機瀏覽器記憶體，重新整理即清除</div>
 
-      <!-- API 額度與用量監測面板（預設隱藏，儲存 Key 後顯示） -->
+      <!-- API 額度與用量監測面板 -->
       <div id="quota-monitor" style="display:none; margin-top:12px; padding:12px 14px; background:#F8F9FA; border:1px solid var(--border); border-radius:var(--radius-sm); font-size:13px;">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
           <span style="font-weight:700; color:var(--text);">📊 您的 API Key 狀態與今日用量監測</span>
@@ -229,7 +229,7 @@
 
       <!-- UTM 設定 -->
       <div class="field full" style="margin-top:4px; border-top:1px dashed var(--border); padding-top:16px;">
-        <label>廣告到達網址（後端將自動依各平台固定 source / medium 組裝完整 UTM）</label>
+        <label>廣告到達網址（系統將自動依各平台固定 source / medium 組裝完整 UTM）</label>
         <input type="text" id="url" placeholder="https://tsbk.tw/..." />
       </div>
       <div class="field">
@@ -327,7 +327,7 @@
 // ============================================================================
 // 1. 唯一需設定的後端端點（請替換為你部署成功的 Google Apps Script 網址）
 // ============================================================================
-const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzrsfmmt24PuVOCGlK9stnx8ukijOpioZ0i96F056AEzU-q0kiOIBn_e0hnPYHdjJJ1/exec';
+const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/你的部署ID/exec';
 const GEMINI_MODEL = 'gemini-3-flash-preview';
 
 let apiKey = '';
@@ -344,18 +344,18 @@ function getDefaultDate() {
 }
 
 // ============================================================================
-// 2. 網頁載入時向 Google Sheets 同步最新設定
+// 2. 網頁載入時向 Google Sheets 同步最新設定（支援強制清除快取）
 // ============================================================================
 window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('utm-date').value = getDefaultDate();
-  loadRemoteConfig();
+  loadRemoteConfig(false);
 });
 
-async function loadRemoteConfig() {
+async function loadRemoteConfig(forceRefresh = false) {
   const badge = document.getElementById('sync-status-badge');
   const genBtn = document.getElementById('gen-btn');
   badge.className = 'sync-badge';
-  badge.textContent = '⏳ 正在從 Google Sheets 同步最新產品與平台設定...';
+  badge.textContent = forceRefresh ? '⏳ 正在強制刷新試算表設定...' : '⏳ 正在從 Google Sheets 同步最新產品與平台設定...';
   genBtn.disabled = true;
 
   if (GAS_WEBAPP_URL.includes('你的部署ID')) {
@@ -365,7 +365,8 @@ async function loadRemoteConfig() {
   }
 
   try {
-    const res = await fetch(`${GAS_WEBAPP_URL}?action=getConfig`);
+    const url = `${GAS_WEBAPP_URL}?action=getConfig${forceRefresh ? '&refresh=1' : ''}`;
+    const res = await fetch(url);
     const json = await res.json();
     if (json.status !== 'success') throw new Error(json.message);
 
@@ -625,7 +626,7 @@ function checkFormatWarnings(platform, fieldName, content) {
 }
 
 // ============================================================================
-// 5. 呼叫 GAS 安全後端生成文案（帶入使用者自己的 apiKey）
+// 5. 生成文案（向 GAS 取回組裝 Prompt 後，瀏覽器直連 Gemini API）
 // ============================================================================
 async function generate() {
   if (!apiKey) { alert('請先在上方輸入並儲存您的個人 Gemini API Key'); return; }
@@ -639,65 +640,148 @@ async function generate() {
 
   const useSearch = document.getElementById('global-search-toggle').checked;
   const btn = document.getElementById('gen-btn');
-  btn.disabled = true; btn.textContent = '雲端中台推演與文案生成中...';
+  btn.disabled = true;
 
   const resContent = document.getElementById('result-content');
   document.getElementById('result-area').style.display = 'block';
-  resContent.innerHTML = `<div class="loading-step"><span>⏳</span><span>${useSearch ? '正在透過雲端安全中台啟動時事雷達搜尋並生成多平台文案...' : '正在透過雲端安全中台進行受眾洞察推演與文案撰寫...'}</span></div>`;
+
+  // 即時讀秒進度提示
+  let seconds = 0;
+  let currentStage = '步驟 1/2：正在向雲端中台取得最新法遵與產品規則...';
+  const updateLoading = () => {
+    resContent.innerHTML = `<div class="loading-step"><span>⏳</span><span>${currentStage}（已耗時 <b>${seconds}</b> 秒）</span></div>`;
+  };
+  updateLoading();
+  const timer = setInterval(() => { seconds++; updateLoading(); }, 1000);
 
   try {
-    const payload = {
-      action: 'generate',
-      userApiKey: apiKey,
-      product: productSel.getValue(),
-      audience: audienceSel.getValue(),
-      customerType: customerTypeSel.getValue(),
-      painpoint: painpointSel.getValue(),
-      framework: frameworkSel.getValue(),
-      promo: promoSel.getValue(),
-      contextBrief: document.getElementById('context-brief').value.trim(),
-      useSearch: useSearch,
-      topicKeyword: document.getElementById('global-topic-keyword').value.trim(),
-      rawUrl: document.getElementById('url').value.trim(),
-      utmName: document.getElementById('utm-name').value.trim(),
-      utmDate: document.getElementById('utm-date').value.trim() || getDefaultDate(),
-      mode: currentMode,
-      mode1Style: mode1StyleSel.getValue(),
-      mode1Variable: mode1VariableSel.getValue(),
-      multiStyles: multiStyles,
-      platforms: platforms
-    };
-
-    const res = await fetch(GAS_WEBAPP_URL, {
+    // 步驟 1：向 GAS 取得組裝好的機密 Prompt
+    const gasRes = await fetch(GAS_WEBAPP_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({
+        action: 'buildPrompt',
+        product: productSel.getValue(),
+        audience: audienceSel.getValue(),
+        customerType: customerTypeSel.getValue(),
+        painpoint: painpointSel.getValue(),
+        framework: frameworkSel.getValue(),
+        promo: promoSel.getValue(),
+        contextBrief: document.getElementById('context-brief').value.trim(),
+        useSearch: useSearch,
+        topicKeyword: document.getElementById('global-topic-keyword').value.trim(),
+        mode: currentMode,
+        mode1Style: mode1StyleSel.getValue(),
+        mode1Variable: mode1VariableSel.getValue(),
+        multiStyles: multiStyles,
+        platforms: platforms
+      })
+    });
+    const gasJson = await gasRes.json();
+    if (gasJson.status !== 'success') throw new Error(gasJson.message);
+    const { systemInstruction, userMsg, temperature, groupCode, platformMetaMap } = gasJson.data;
+
+    // 步驟 2：瀏覽器直連 Google Gemini API
+    currentStage = useSearch 
+      ? '步驟 2/2：直連 Gemini 啟動時事雷達搜尋並生成文案...' 
+      : '步驟 2/2：直連 Gemini 進行受眾推演與多平台文案撰寫...';
+    updateLoading();
+
+    const requestBody = {
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents: [{ role: 'user', parts: [{ text: userMsg }] }],
+      generationConfig: {
+        temperature: temperature,
+        thinkingConfig: { thinkingBudget: 512 }
+      }
+    };
+
+    if (useSearch) {
+      requestBody.tools = [{ googleSearch: {} }];
+      requestBody.contents[0].parts[0].text += `\n\n請直接輸出純合法 JSON 字串（勿加 markdown 標記）：{"utm_name_suggestion":"英文底線命名","audience_insight":"受眾心理洞察","results":[{"platform":"平台名稱","utm_content_tag":"英文標籤","fields":[{"name":"欄位名稱","content":"文案內容","analysis":"解析"}]}]}`;
+    } else {
+      requestBody.generationConfig.responseMimeType = 'application/json';
+      requestBody.generationConfig.responseSchema = {
+        type: 'OBJECT',
+        properties: {
+          utm_name_suggestion: { type: 'STRING' },
+          audience_insight: { type: 'STRING' },
+          results: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                platform: { type: 'STRING' },
+                utm_content_tag: { type: 'STRING' },
+                fields: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: { name: { type: 'STRING' }, content: { type: 'STRING' }, analysis: { type: 'STRING' } },
+                    required: ['name', 'content']
+                  }
+                }
+              },
+              required: ['platform', 'fields']
+            }
+          }
+        },
+        required: ['results']
+      };
+    }
+
+    const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(requestBody)
     });
 
-    const json = await res.json();
-    if (json.status !== 'success') {
-      if (json.message && json.message.includes('429_QUOTA_EXCEEDED')) {
-        recordUsageStats(1, 0, true);
+    const data = await geminiRes.json();
+    if (geminiRes.status === 429 || (data.error && data.error.code === 429)) {
+      recordUsageStats(1, 0, true);
+      throw new Error('已達今日免費額度上限或每分鐘請求過快 (429)，請等待台灣時間下午 16:00 重置，或更換另一組 Key。');
+    }
+    if (data.error) throw new Error(data.error.message);
+
+    recordUsageStats(1, data.usageMetadata?.totalTokenCount || 0, false);
+
+    const candidate = data.candidates[0];
+    const rawText = candidate.content.parts.map(p => p.text || '').join('').replace(/^```(json)?\n?|```$/gm, '').trim();
+    const parsed = JSON.parse(rawText);
+
+    // 組裝標準 UTM 網址
+    const rawUrl = document.getElementById('url').value.trim();
+    const utmNameInput = document.getElementById('utm-name').value.trim();
+    const utmDate = document.getElementById('utm-date').value.trim() || getDefaultDate();
+    const finalUtmName = utmNameInput || (parsed.utm_name_suggestion || 'promo').toLowerCase().replace(/[^a-z0-9_]/g, '');
+    if (!utmNameInput) document.getElementById('utm-name').value = finalUtmName;
+
+    const utmCampaign = `richart_${groupCode}loan_${finalUtmName}_${utmDate}`;
+
+    resultData = (parsed.results || []).map(r => {
+      const meta = platformMetaMap[r.platform] || {};
+      let fullUtmUrl = '（推播版位不帶外部網址）';
+      if (meta.hasUrl) {
+        const base = rawUrl || 'https://tsbk.tw/[請填網址]';
+        const sep = base.includes('?') ? '&' : '?';
+        fullUtmUrl = `${base}${sep}utm_source=${meta.source}&utm_medium=${meta.medium}&utm_campaign=${utmCampaign}&utm_content=${meta.contentPrefix}_${r.utm_content_tag || 'v1'}`;
       }
-      throw new Error(json.message);
-    }
-
-    const parsed = json.data;
-    recordUsageStats(1, parsed.usedTokens || 0, false);
-
-    if (!document.getElementById('utm-name').value.trim() && parsed.finalUtmName) {
-      document.getElementById('utm-name').value = parsed.finalUtmName;
-    }
-
-    resultData = parsed.results || [];
+      return {
+        ...r,
+        utmCampaign,
+        fullUtmUrl,
+        fields: r.fields.map(f => ({ ...f, content: f.content.replace(/\[UTM_URL\]/g, fullUtmUrl) }))
+      };
+    });
 
     let headerBannerHtml = '';
     if (parsed.audience_insight) {
       headerBannerHtml += `<div class="search-preview" style="background:#FAF9F5; border-color:#D6D3C9; color:#333;">🧠 <b>受眾心理洞察推演：</b>${escapeHTML(parsed.audience_insight)}</div>`;
     }
-    if (parsed.groundingLinks && parsed.groundingLinks.length > 0) {
-      const links = parsed.groundingLinks.map(c => `<a href="${escapeHTML(c.uri)}" target="_blank" style="color:#1A56DB;text-decoration:underline;">${escapeHTML(c.title || c.uri)}</a>`);
-      headerBannerHtml += `<div class="search-preview">📡 <b>時事雷達參考來源：</b><br>${links.join(' ｜ ')}</div>`;
+    const groundingChunks = candidate.groundingMetadata?.groundingChunks || [];
+    if (groundingChunks.length > 0) {
+      const links = groundingChunks.filter(c => c.web && c.web.uri).slice(0, 4).map(c => `<a href="${escapeHTML(c.web.uri)}" target="_blank" style="color:#1A56DB;text-decoration:underline;">${escapeHTML(c.web.title || c.web.uri)}</a>`);
+      if (links.length > 0) headerBannerHtml += `<div class="search-preview">📡 <b>時事雷達參考來源：</b><br>${links.join(' ｜ ')}</div>`;
     }
 
     renderResults(resultData, headerBannerHtml);
@@ -705,6 +789,7 @@ async function generate() {
   } catch (e) {
     resContent.innerHTML = `<div class="error-box"><b>❌ 產出失敗</b><br>${escapeHTML(e.message)}</div>`;
   } finally {
+    clearInterval(timer);
     btn.disabled = false;
     btn.textContent = '重新產出提案文案';
   }
@@ -776,7 +861,7 @@ function renderResults(results, extraHeaderHtml = '') {
 }
 
 // ============================================================================
-// 6. 延伸單一欄位 A/B Test（帶入使用者自己的 apiKey）
+// 6. 延伸單一欄位 A/B Test（前端直連 Gemini API）
 // ============================================================================
 let currentABCellId = '';
 function openABModal(id) { currentABCellId = id; document.getElementById('ab-modal').style.display = 'flex'; }
@@ -793,24 +878,28 @@ async function confirmABTest() {
   confirmBtn.textContent = '生成中...';
 
   try {
-    const res = await fetch(GAS_WEBAPP_URL, {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        action: 'abTest',
-        userApiKey: apiKey,
-        variable: v,
-        baseText: baseText
+        contents: [{ role: 'user', parts: [{ text: `你是銀行數位行銷 A/B Test 專家。請以以下文案為「A版」，針對變因「${v}」產出「B版」對照組。句型語感需 90% 一致，嚴格遵守金融合規與不可出現句號的規範。\n\n【A版】：\n${baseText}` }] }],
+        generationConfig: {
+          temperature: 0.4,
+          thinkingConfig: { thinkingBudget: 256 },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: { a_version: { type: 'STRING' }, b_version: { type: 'STRING' }, analysis: { type: 'STRING' } },
+            required: ['a_version', 'b_version', 'analysis']
+          }
+        }
       })
     });
-    const json = await res.json();
-    if (json.status !== 'success') {
-      if (json.message && json.message.includes('429_QUOTA_EXCEEDED')) recordUsageStats(1, 0, true);
-      throw new Error(json.message);
-    }
-    const p = json.data;
-    recordUsageStats(1, p.usedTokens || 0, false);
+    const d = await res.json();
+    if (d.error) throw new Error(d.error.message);
+    recordUsageStats(1, d.usageMetadata?.totalTokenCount || 0, false);
 
+    const p = JSON.parse(d.candidates[0].content.parts[0].text.replace(/^```(json)?\n?|```$/gm, '').trim());
     closeABModal();
     cell.innerHTML = `<div class="ab-result-container">
         <div class="ab-version-box ab-version-a"><span class="ab-label">A版</span><br>${escapeHTML(p.a_version)}</div>
