@@ -230,7 +230,7 @@
       <!-- UTM 設定 -->
       <div class="field full" style="margin-top:4px; border-top:1px dashed var(--border); padding-top:16px;">
         <label>廣告到達網址（系統將自動依各平台固定 source / medium 組裝完整 UTM）</label>
-        <input type="text" id="url" placeholder="https://tsbk.tw/..." />
+        <input type="text" id="url" placeholder="https://..." />
       </div>
       <div class="field">
         <label>素材名稱（UTM Campaign Name，英文）</label>
@@ -756,7 +756,7 @@ async function generate() {
     const finalUtmName = utmNameInput || (parsed.utm_name_suggestion || 'promo').toLowerCase().replace(/[^a-z0-9_]/g, '');
     if (!utmNameInput) document.getElementById('utm-name').value = finalUtmName;
 
-    const utmCampaign = `richart_${groupCode}loan_${finalUtmName}_${utmDate}`;
+    const utmCampaign = `richart_${groupCode}loan${finalUtmName}_${utmDate}`;
 
     resultData = (parsed.results || []).map(r => {
       const meta = platformMetaMap[r.platform] || {};
