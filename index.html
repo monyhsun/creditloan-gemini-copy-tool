@@ -300,47 +300,66 @@ const PRODUCT_CONFIG = {
 // 結構化平台規格：包含固定 UTM、內容前綴、欄位上限與特殊規則
 const PLATFORM_CONFIG = {
   'Meta/FB': {
+    sheetName: 'Meta_FB進稿',
     source: 'fb', medium: 'linkad', contentPrefix: 'banner', hasUrl: true,
-    limits: { '圖片壓字大標': 12, '標題': 12, '內文': 200, '連結說明': 15 },
-    specPrompt: '請產出以下欄位：【圖片壓字大標】(8-12字內，吸睛視覺主標)、【設計視覺畫面建議】(給設計的構圖與畫面元素建議，不限字數)、【標題】(12字內)、【內文】(200字內含警語；⚠️鐵律：最慢「第三句」必須出現行動呼籲(CTA)與帶 UTM 的連結)、【連結說明】(15字內)。'
+    // 定義 Excel 橫向進稿表頭順序
+    excelColumns: ['圖片壓字大標', '標題', '內文', '連結說明', '行動呼籲(CTA)', '設計視覺畫面建議'],
+    limits: { '圖片壓字大標': 12, '標題': 12, '內文': 125, '連結說明': 15, '行動呼籲(CTA)': 10 },
+    specPrompt: '請嚴格產出以下6個欄位：【圖片壓字大標】(12字內)、【標題】(12字內)、【內文】(125字內含警語，確保手機版不折疊，且最慢第三句必須出現CTA與 [UTM_URL] )、【連結說明】(15字內)、【行動呼籲(CTA)】(固定填寫：立即申請)、【設計視覺畫面建議】(給設計的畫面元素建議)。'
   },
   'LINELAP': {
+    sheetName: 'LINELAP進稿',
     source: 'line', medium: 'linelapad', contentPrefix: 'banner', hasUrl: true,
-    limits: { '圖片壓字大標': 12, '大圖標題': 10, '內文': 35, '小圖標題': 10, '長標題': 17 },
-    specPrompt: '請產出以下欄位：【圖片壓字大標】(8-12字內，壓在Banner上的視覺大標)、【設計視覺畫面建議】(給設計的構圖與元素建議)、【大圖標題】(10字內)、【內文】(35字內)、【小圖標題】(10字內)、【長標題】(17字內)。'
+    excelColumns: ['圖片壓字大標', '大圖標題', '內文', '說明', '小圖標題', '長標題', '設計視覺畫面建議'],
+    limits: { '圖片壓字大標': 12, '大圖標題': 10, '內文': 35, '說明': 20, '小圖標題': 10, '長標題': 17 },
+    specPrompt: '請嚴格產出以下7個欄位：【圖片壓字大標】(12字內)、【大圖標題】(10字內)、【內文】(35字內)、【說明】(20字內)、【小圖標題】(10字內)、【長標題】(17字內)、【設計視覺畫面建議】(給設計的構圖建議)。'
   },
   'DemandGen': {
+    sheetName: 'DemandGen進稿',
     source: 'google', medium: 'demandgen', contentPrefix: 'banner', hasUrl: true,
-    limits: { '圖片壓字大標': 12, '標題': 20, '長說明': 45 },
-    specPrompt: '請產出以下欄位：【圖片壓字大標】(8-12字內)、【設計視覺畫面建議】(視覺畫面建議)、【標題】(請產出 3 組不同切角鉤子，命名為 標題1、標題2、標題3，每組20字內)、【長說明】(請產出 3 組不同切角，命名為 長說明1、長說明2、長說明3，每組45字內)。⚠️絕對不可使用驚嘆號與斜線。'
+    excelColumns: ['商家名稱', '圖片壓字大標', '標題1', '標題2', '標題3', '長說明1', '長說明2', '長說明3', '設計視覺畫面建議'],
+    limits: { '商家名稱': 25, '圖片壓字大標': 12, '標題': 20, '長說明': 45 },
+    specPrompt: '請產出：【商家名稱】(固定填寫：Richart)、【圖片壓字大標】(12字內)、【標題1】、【標題2】、【標題3】(各20字內，3種不同切角)、【長說明1】、【長說明2】、【長說明3】(各45字內，需含警語)、【設計視覺畫面建議】。⚠️Google規範：絕對不可使用驚嘆號與斜線。'
   },
   'Pmax': {
+    sheetName: 'Pmax進稿',
     source: 'google', medium: 'pmax', contentPrefix: 'banner', hasUrl: true,
-    limits: { '標題': 15, '長標題': 45, '短說明': 30, '長說明': 45 },
-    specPrompt: '為滿足演算法素材輪替，請產出：【標題1】、【標題2】、【標題3】(各15字內，3種不同鉤子)、【長標題1】、【長標題2】(各45字內)、【短說明】(30字內)、【長說明1】、【長說明2】(各45字內)。⚠️Pmax 絕對不可使用驚嘆號與斜線。'
+    excelColumns: ['商家名稱', '標題1', '標題2', '標題3', '標題4', '標題5', '長標題1', '長標題2', '短說明', '長說明1', '長說明2'],
+    limits: { '商家名稱': 25, '標題': 15, '長標題': 45, '短說明': 30, '長說明': 45 },
+    specPrompt: '為滿足演算法素材輪替，請產出：【商家名稱】(固定填寫：Richart)、【標題1】至【標題5】(共5組，每組15字內)、【長標題1】、【長標題2】(各45字內)、【短說明】(30字內)、【長說明1】、【長說明2】(各45字內，需含警語)。⚠️Pmax 絕對不可使用驚嘆號與斜線。'
   },
   'YouTube': {
+    sheetName: 'YouTube進稿',
     source: 'youtube', medium: 'cpc', contentPrefix: 'banner', hasUrl: true,
-    limits: { '長標題': 45, '標題': 7, '行動號召': 10 },
-    specPrompt: '請產出：【長標題】(45字內)、【說明欄警語】(放短版警語，獨立佔滿)、【行動號召】(固定填寫：立即申請)、【標題】(7字內)。⚠️YouTube 絕對不可使用驚嘆號與斜線。'
+    excelColumns: ['標題', '長標題', '說明欄警語', '行動號召'],
+    limits: { '標題': 7, '長標題': 45, '說明欄警語': 70, '行動號召': 10 },
+    specPrompt: '請產出：【標題】(7字內)、【長標題】(45字內)、【說明欄警語】(70字內，放短版完整警語)、【行動號召】(固定填寫：立即申請)。⚠️YouTube 絕對不可使用驚嘆號與斜線。'
   },
   '推播': {
+    sheetName: 'App推播進稿',
     source: 'richart', medium: 'push', contentPrefix: 'textlink', hasUrl: false,
+    excelColumns: ['標題', '內文'],
     limits: { '標題': 12, '內文': 100 },
-    specPrompt: '請產出：【標題】(12字內)、【內文】(100字內含推播版警語，格式為【標題】內文)。⚠️絕對禁止包含任何網址連結或任何 UTM 參數相關字眼。'
+    specPrompt: '請產出：【標題】(12字內)、【內文】(100字內含推播版警語，格式為【標題】內文)。⚠️絕對禁止包含任何網址或 UTM 字眼。'
   },
   '簡訊': {
+    sheetName: '簡訊進稿',
     source: 'richart', medium: 'sms', contentPrefix: 'textlink', hasUrl: true,
+    excelColumns: ['標題', '內文'],
     limits: { '標題': 7, '內文': 70 },
-    specPrompt: '請產出：【標題】(7字內)、【內文】(70字內含簡訊警語，格式為【標題】內文+帶UTM連結)。'
+    specPrompt: '請產出：【標題】(7字內)、【內文】(70字內含簡訊警語，格式為【標題】內文+ [UTM_URL] )。'
   },
   'BTS': {
+    sheetName: 'BTS進稿',
     source: 'richart', medium: 'app', contentPrefix: 'textlink', hasUrl: true,
-    limits: { 'APP首頁標題': 7, 'Bottom Sheet主標': 15, '內容': 50, '備註': 100 },
-    specPrompt: '請產出：【APP首頁標題】(7字內)、【Bottom Sheet主標】(15字內)、【內容】(50字內)、【Action】(固定填寫：立即申請)、【備註】(100字內)。'
+    excelColumns: ['APP首頁標題', 'Bottom Sheet主標', '內容', 'Action', '備註'],
+    limits: { 'APP首頁標題': 7, 'Bottom Sheet主標': 15, '內容': 50, 'Action': 10, '備註': 100 },
+    specPrompt: '請產出：【APP首頁標題】(7字內)、【Bottom Sheet主標】(15字內)、【內容】(50字內)、【Action】(固定填寫：立即申請)、【備註】(100字內，放完整法遵警語)。'
   },
   'EDM': {
+    sheetName: 'EDM進稿',
     source: 'richart', medium: 'edm', contentPrefix: 'button', hasUrl: true,
+    excelColumns: ['信件主旨'],
     limits: { '信件主旨': 12 },
     specPrompt: '請產出：【信件主旨】(12字內，不需警語)。'
   }
@@ -861,6 +880,16 @@ async function confirmABTest() {
 // ============================================================================
 // 6. 進階上稿表 Excel 匯出（含專案總覽分頁與獨立 UTM 欄位）
 // ============================================================================
+// 進稿前自動標點淨化，避免人工修改
+function sanitizeForMedia(platform, text) {
+  if (!text) return '';
+  let clean = text.replace(/。/g, ''); // 依規範移除全形句號
+  if (['Pmax', 'YouTube', 'DemandGen'].includes(platform)) {
+    clean = clean.replace(/[!！/]/g, ''); // Google 體系移除驚嘆號與斜線
+  }
+  return clean.trim();
+}
+
 function downloadExcel() {
   if (!resultData.length) return alert('目前尚無資料');
   if (typeof XLSX === 'undefined') return alert('XLSX 套件未載入');
@@ -870,7 +899,7 @@ function downloadExcel() {
 
     // Sheet 1: 專案設定總覽
     const overviewRows = [
-      ['Richart 信貸行銷文案上稿總覽表', ''],
+      ['Richart 信貸行銷文案上稿總覽表（已對齊媒體進稿規範）', ''],
       ['產出日期', new Date().toLocaleString('zh-TW')],
       ['信貸產品線', productSel.getValue()],
       ['目標客群', audienceSel.getValue()],
@@ -883,58 +912,104 @@ function downloadExcel() {
       ['原始到達網址', document.getElementById('url').value.trim() || '未填寫']
     ];
     const wsOverview = XLSX.utils.aoa_to_sheet(overviewRows);
-    wsOverview['!cols'] = [{ wch: 22 }, { wch: 65 }];
+    wsOverview['!cols'] = [{ wch: 24 }, { wch: 65 }];
     XLSX.utils.book_append_sheet(wb, wsOverview, '0_專案設定總覽');
 
-    // Sheet 2+: 各平台獨立上稿分頁
+    // Sheet 2+: 各媒體進稿表分頁（橫向表頭，可直接複製貼進代理商進稿檔）
     const resultBlocks = document.querySelectorAll('.result-block');
     const usedSheetNames = new Set(['0_專案設定總覽']);
 
     resultBlocks.forEach(block => {
       const pRaw = block.getAttribute('data-platform') || 'Sheet';
+      const cfg = PLATFORM_CONFIG[pRaw] || {};
       const utmUrl = block.getAttribute('data-utm-url') || '';
-      let pName = pRaw.replace(/[\\/*?:[\]]/g, '_').substring(0, 25);
 
-      let finalName = pName;
+      // 命名對齊進稿表頁籤
+      let baseSheetName = (cfg.sheetName || pRaw).replace(/[\\/*?:[\]]/g, '_').substring(0, 28);
+      let finalName = baseSheetName;
       let counter = 1;
       while (usedSheetNames.has(finalName)) {
-        finalName = pName + '_' + counter++;
+        finalName = baseSheetName + '_' + counter++;
       }
       usedSheetNames.add(finalName);
 
-      const rows = [['版位', '欄位名稱', '文案 / 視覺建議內容', '字數(LEN)', '字數上限', '完整帶 UTM 到達網址', '行銷切角與合規備註']];
+      // 收集該平台所有欄位資料（區分 A 版與 B 版）
+      const mapA = {};
+      const mapB = {};
+      let hasAB = false;
+      const auditRows = []; // 用於下方附上字數檢核明細
+
       block.querySelectorAll('tbody tr').forEach(tr => {
         const fieldCell = tr.querySelector('td:first-child');
         const fieldName = fieldCell.querySelector('strong')?.innerText || '';
-        if (fieldName === '標準 UTM 網址') return; // 已獨立成欄，跳過重複列
+        if (fieldName === '標準 UTM 網址') return;
 
         const limit = getFieldLimit(pRaw, fieldName) || '-';
         const cell = tr.querySelector('td:nth-child(2)');
 
         if (cell.getAttribute('data-is-extended') === 'true') {
-          const va = cell.getAttribute('data-v-a') || '';
-          const vb = cell.getAttribute('data-v-b') || '';
+          hasAB = true;
+          const va = sanitizeForMedia(pRaw, cell.getAttribute('data-v-a') || '');
+          const vb = sanitizeForMedia(pRaw, cell.getAttribute('data-v-b') || '');
           const ana = cell.getAttribute('data-v-analysis') || '';
-          rows.push([pRaw, fieldName + ' (A版)', va, getCharCount(va), limit, utmUrl, '延伸 A/B Test 基底']);
-          rows.push([pRaw, fieldName + ' (B版)', vb, getCharCount(vb), limit, utmUrl, '差異：' + ana]);
+          mapA[fieldName] = va;
+          mapB[fieldName] = vb;
+          auditRows.push([fieldName + ' (A版)', va, getCharCount(va), limit, limit !== '-' && getCharCount(va) > limit ? '⚠️ 超字' : 'OK', '延伸 A/B Test 基底']);
+          auditRows.push([fieldName + ' (B版)', vb, getCharCount(vb), limit, limit !== '-' && getCharCount(vb) > limit ? '⚠️ 超字' : 'OK', '差異：' + ana]);
         } else {
-          const content = cell.getAttribute('data-original') || '';
+          const content = sanitizeForMedia(pRaw, cell.getAttribute('data-original') || '');
           const analysisBox = cell.querySelector('.analysis-box');
           const warnBox = cell.querySelector('.compliance-warn');
           let note = analysisBox ? analysisBox.innerText.replace(/💡 解析：/, '').trim() : '';
           if (warnBox) note = `[${warnBox.innerText.trim()}] ` + note;
-          rows.push([pRaw, fieldName, content, getCharCount(content), limit, utmUrl, note]);
+
+          mapA[fieldName] = content;
+          mapB[fieldName] = content; // 若未延伸 B 版，則沿用 A 版內容方便整列貼上
+          auditRows.push([fieldName, content, getCharCount(content), limit, limit !== '-' && getCharCount(content) > limit ? '⚠️ 超字' : 'OK', note]);
         }
       });
 
-      if (rows.length > 1) {
-        const ws = XLSX.utils.aoa_to_sheet(rows);
-        ws['!cols'] = [{ wch: 12 }, { wch: 18 }, { wch: 65 }, { wch: 10 }, { wch: 10 }, { wch: 45 }, { wch: 40 }];
-        XLSX.utils.book_append_sheet(wb, ws, finalName);
+      // 決定橫向進稿欄位（優先使用規範定義的 excelColumns，若有額外欄位自動補在後面）
+      const definedCols = cfg.excelColumns || Object.keys(mapA);
+      const extraCols = Object.keys(mapA).filter(k => !definedCols.includes(k));
+      const allCols = [...definedCols, ...extraCols];
+
+      // 建立【區塊一：直接貼上進稿區（橫向表頭）】
+      const headerRow = ['版本 / 素材組別', ...allCols];
+      if (cfg.hasUrl) headerRow.push('到達網址 (已帶標準 UTM)');
+
+      const rowA = ['A版 (主推版)', ...allCols.map(col => mapA[col] || '')];
+      if (cfg.hasUrl) rowA.push(utmUrl);
+
+      const sheetData = [
+        [`【${pRaw} 直接進稿區】可直接複製下方列位貼入媒體進稿表（已自動套用標點淨化規範）`],
+        headerRow,
+        rowA
+      ];
+
+      if (hasAB) {
+        const rowB = ['B版 (測試版)', ...allCols.map(col => mapB[col] || '')];
+        if (cfg.hasUrl) rowB.push(utmUrl);
+        sheetData.push(rowB);
       }
+
+      // 空兩列後建立【區塊二：字數上限與法遵自檢明細】
+      sheetData.push([]);
+      sheetData.push([]);
+      sheetData.push(['【字數與法遵自檢明細】（供內部審核確認，勿貼入進稿表）']);
+      sheetData.push(['欄位名稱', '文案內容', '實際字數', '規範上限', '狀態', '行銷切角與合規備註']);
+      sheetData.push(...auditRows);
+
+      const ws = XLSX.utils.aoa_to_sheet(sheetData);
+      ws['!cols'] = [
+        { wch: 18 },
+        ...allCols.map(c => ({ wch: c.includes('內文') || c.includes('建議') || c.includes('備註') ? 50 : 22 })),
+        { wch: 45 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, finalName);
     });
 
-    XLSX.writeFile(wb, `Richart信貸上稿表_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.writeFile(wb, `Richart信貸進稿表_${new Date().toISOString().slice(0, 10)}.xlsx`);
   } catch (err) {
     console.error(err);
     alert('Excel 匯出時發生錯誤：' + err.message);
