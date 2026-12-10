@@ -149,8 +149,36 @@
         <button class="btn" onclick="saveKey()">儲存</button>
       </div>
       <div class="key-status" id="key-status">✅ 已儲存，僅存於記憶體，重新整理即清除</div>
+      <!-- API 額度與用量監測面板（預設隱藏，儲存 Key 後顯示） -->
+<div id="quota-monitor" style="display:none; margin-top:12px; padding:12px 14px; background:#F8F9FA; border:1px solid var(--border); border-radius:var(--radius-sm); font-size:13px;">
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+    <span style="font-weight:700; color:var(--text);">📊 API Key 狀態與今日用量監測</span>
+    <span id="quota-badge" style="padding:2px 8px; border-radius:12px; font-size:11px; font-weight:700; background:var(--success-bg); color:var(--success-text);">檢查中...</span>
+  </div>
+  
+  <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-bottom:8px;">
+    <div style="background:#fff; padding:8px 10px; border:1px solid var(--border); border-radius:6px;">
+      <div style="font-size:11px; color:var(--text-muted);">今日已發送請求 (本機累計)</div>
+      <div style="font-size:16px; font-weight:700; font-family:'DM Mono', monospace;" id="quota-req-count">0 次</div>
+    </div>
+    <div style="background:#fff; padding:8px 10px; border:1px solid var(--border); border-radius:6px;">
+      <div style="font-size:11px; color:var(--text-muted);">今日累計消耗 Tokens</div>
+      <div style="font-size:16px; font-weight:700; font-family:'DM Mono', monospace;" id="quota-token-count">0</div>
+    </div>
+    <div style="background:#fff; padding:8px 10px; border:1px solid var(--border); border-radius:6px;">
+      <div style="font-size:11px; color:var(--text-muted);">額度重置時間 (台灣時間)</div>
+      <div style="font-size:13px; font-weight:700; margin-top:3px;" id="quota-reset-time">每日下午 16:00</div>
     </div>
   </div>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:var(--text-muted);">
+    <span id="quota-hint">註：Google 未開放查詢剩餘額度 API，此處統計本瀏覽器今日用量並即時偵測 429 限額狀態。</span>
+    <a href="https://aistudio.google.com/app/usage" target="_blank" style="color:#1A56DB; text-decoration:underline; white-space:nowrap; margin-left:8px;">前往 AI Studio 查官方精確用量 ↗</a>
+  </div>
+</div>
+    </div>
+  </div>
+  
 
   <!-- 全局產品與情境設定 -->
   <div class="card">
@@ -509,11 +537,110 @@ function renderChips() {
   counter.textContent = `將產出 ${multiStyles.length} 組文案 (上限 5 組)`;
 }
 
-function saveKey() {
+// 產生 Key 的簡易雜湊指紋（不儲存明文 Key，兼顧資安與跨重整統計）
+function getKeyFingerprint(key) {
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) {
+    hash = ((hash << 5) - hash) + key.charCodeAt(i);
+    hash |= 0;
+  }
+  return 'gemini_usage_' + Math.abs(hash);
+}
+
+// 取得 Google 額度計算的「今日日期字串」（Google 以太平洋時間午夜 = 台灣時間下午 16:00 重置）
+function getQuotaDateStr() {
+  const now = new Date();
+  // 換算為 UTC-8 (太平洋標準時間) 的日期
+  const ptTime = new Date(now.getTime() - (8 * 3600 * 1000));
+  return ptTime.toISOString().slice(0, 10);
+}
+
+function loadUsageStats() {
+  if (!apiKey) return { date: getQuotaDateStr(), requests: 0, tokens: 0, exhausted: false };
+  const storageKey = getKeyFingerprint(apiKey);
+  const today = getQuotaDateStr();
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+    if (saved && saved.date === today) return saved;
+  } catch (e) {}
+  return { date: today, requests: 0, tokens: 0, exhausted: false };
+}
+
+function recordUsageStats(addRequests, addTokens, isExhausted = false) {
+  if (!apiKey) return;
+  const stats = loadUsageStats();
+  stats.requests += addRequests;
+  stats.tokens += addTokens;
+  if (isExhausted) stats.exhausted = true;
+  localStorage.setItem(getKeyFingerprint(apiKey), JSON.stringify(stats));
+  renderQuotaMonitor();
+}
+
+function renderQuotaMonitor(customStatus = null) {
+  const panel = document.getElementById('quota-monitor');
+  if (!apiKey) {
+    panel.style.display = 'none';
+    return;
+  }
+  panel.style.display = 'block';
+  const stats = loadUsageStats();
+
+  document.getElementById('quota-req-count').textContent = `${stats.requests} 次`;
+  document.getElementById('quota-token-count').textContent = stats.tokens.toLocaleString();
+
+  const badge = document.getElementById('quota-badge');
+  if (customStatus === 'checking') {
+    badge.style.background = 'var(--warn-bg)';
+    badge.style.color = 'var(--warn-text)';
+    badge.textContent = '⏳ 連線探測中...';
+  } else if (customStatus === 'invalid') {
+    badge.style.background = 'var(--danger-bg)';
+    badge.style.color = 'var(--danger-text)';
+    badge.textContent = '❌ API Key 無效';
+  } else if (stats.exhausted || customStatus === 'exhausted') {
+    badge.style.background = 'var(--danger-bg)';
+    badge.style.color = 'var(--danger-text)';
+    badge.textContent = '🚨 額度已耗盡或超速 (429)';
+  } else {
+    badge.style.background = 'var(--success-bg)';
+    badge.style.color = 'var(--success-text)';
+    badge.textContent = '🟢 額度正常可用';
+  }
+}
+
+async function saveKey() {
   const v = document.getElementById('api-key').value.trim();
-  if (!v.startsWith('AIza')) { alert('格式錯誤，請輸入以 AIza 開頭的 Gemini API Key'); return; }
-  apiKey = v; document.getElementById('api-key').value = '••••••••••••••••••••••••••••••';
+  if (!v.startsWith('AIza')) {
+    alert('格式錯誤，請輸入以 AIza 開頭的 Gemini API Key');
+    return;
+  }
+  apiKey = v;
+  document.getElementById('api-key').value = '••••••••••••••••••••••••••••••';
   document.getElementById('key-status').style.display = 'block';
+  renderQuotaMonitor('checking');
+
+  // 發送輕量 countTokens 請求測試 Key 有效性與是否已觸發 429 額度限制
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:countTokens?key=${apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: 'ping' }] }] })
+    });
+    if (res.status === 429) {
+      recordUsageStats(0, 0, true);
+      renderQuotaMonitor('exhausted');
+    } else if (!res.ok) {
+      renderQuotaMonitor('invalid');
+    } else {
+      // 若之前標記過耗盡但現在測試通過，解除紅燈
+      const stats = loadUsageStats();
+      stats.exhausted = false;
+      localStorage.setItem(getKeyFingerprint(apiKey), JSON.stringify(stats));
+      renderQuotaMonitor('ok');
+    }
+  } catch (e) {
+    renderQuotaMonitor('ok');
+  }
 }
 
 // ============================================================================
@@ -705,6 +832,16 @@ ${platformSpecsText}`;
     });
 
     const data = await res.json();
+    // 攔截 429 額度耗盡狀態
+    if (res.status === 429 || (data.error && data.error.code === 429)) {
+      recordUsageStats(1, 0, true);
+      throw new Error('已達今日免費額度上限或每分鐘請求過快 (429)，請等待台灣時間下午 16:00 重置，或更換另一組專案的 API Key。');
+    }
+    if (data.error) throw new Error(data.error.message);
+
+    // 紀錄本次消耗的 Request 與實際 Token 數
+    const usedTokens = data.usageMetadata?.totalTokenCount || 0;
+    recordUsageStats(1, usedTokens, false);
     if (data.error) throw new Error(data.error.message);
 
     const candidate = data.candidates[0];
